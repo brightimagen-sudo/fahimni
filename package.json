@@ -1,0 +1,54 @@
+{
+  "name": "fahimni",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "description": "فَهِّمني — AI-powered Arabic lecture assistant",
+  "scripts": {
+    "postinstall": "node scripts/copy-pdf-assets.mjs || echo skipped-pdf-assets",
+    "predev": "node scripts/copy-pdf-assets.mjs && node scripts/build-library-index.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/copy-pdf-assets.mjs || echo skipped-pdf-assets; node scripts/build-library-index.mjs",
+    "build": "next build",
+    "start": "next start",
+    "library:index": "node scripts/build-library-index.mjs",
+    "library:check": "node scripts/build-library-index.mjs --strict",
+    "library:add": "tsx scripts/library/cli.ts add",
+    "library:merge": "tsx scripts/library/cli.ts merge",
+    "library:remove": "tsx scripts/library/cli.ts remove",
+    "library:list": "tsx scripts/library/cli.ts list"
+  },
+  "dependencies": {
+    "@types/katex": "^0.16.7",
+    "clsx": "2.1.1",
+    "framer-motion": "12.23.24",
+    "katex": "^0.16.47",
+    "lucide-react": "0.544.0",
+    "next": "15.5.29",
+    "pdfjs-dist": "4.10.38",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.3",
+    "tailwindcss": "3.4.17",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "framer-motion": {
+      "motion-dom": "12.23.23",
+      "motion-utils": "12.23.6"
+    }
+  }
+}

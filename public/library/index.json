@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-10T09:51:24.484Z",
+  "categories": [
+    {
+      "order": 0,
+      "id": "automotive",
+      "title": "هندسة السيارات",
+      "subtitle": "نقل الحركة والفرامل والمحاور"
+    }
+  ],
+  "books": [
+    {
+      "id": "brakes-sample",
+      "title": "نظام الفرامل",
+      "titleEn": "Braking System",
+      "subject": "السلامة والتحكم",
+      "categoryId": "automotive",
+      "description": "يشرح نظام الفرامل الهيدروليكي: أنواعه، ومبدأ باسكال، وكيف تنتقل قوة القدم إلى العجلات، وأعطاله المعتادة وفحصه.",
+      "outcomes": [
+        "تفرّق بين فرامل القرص والأسطوانة",
+        "تطبّق مبدأ باسكال على الأسطوانة الرئيسية",
+        "تفهم مسار السائل من الدواسة إلى العجلة",
+        "تحدد أعطال الفرامل وأسبابها"
+      ],
+      "tags": [
+        "brakes",
+        "فرامل",
+        "باسكال",
+        "تقرير"
+      ],
+      "level": "مقدمة",
+      "semester": "نموذج تجريبي",
+      "color": "#0F5C4D",
+      "icon": "brake",
+      "addedAt": "2026-12-10T09:01:00.000Z",
+      "sample": true,
+      "sourceLang": "en",
+      "suggestedQuestions": [
+        "ما الفرق بين فرامل القرص وفرامل الأسطوانة؟",
+        "كيف يضاعف الهيدروليك قوة القدم؟",
+        "لماذا تصبح الدواسة إسفنجية؟",
+        "ما الذي يسبب خفوت الفرامل؟"
+      ],
+      "stats": {
+        "pageCount": 3,
+        "explainedCount": 3,
+        "glossaryCount": 10,
+        "quizCount": 6,
+        "translationLangs": [
+          "ar"
+        ],
+        "readingMinutes": 2
+      },
+      "file": "books/brakes-sample.json"
+    },
+    {
+      "id": "clutch-sample",
+      "title": "القابض (الكلتش)",
+      "titleEn": "Clutch System",
+      "subject": "نقل الحركة",
+      "categoryId": "automotive",
+      "description": "يشرح القابض: الجزء الذي يصل المحرك بصندوق التروس ويفصله عنه. ستفهم مكوناته، وكيف ينقل العزم بالاحتكاك، وأشهر أعطاله وطرق فحصه.",
+      "outcomes": [
+        "تعدّد مكونات القابض ووظيفة كل جزء",
+        "تشرح الفرق بين وضع التعشيق ووضع الفصل",
+        "تحسب العزم المنقول بالاحتكاك",
+        "تحدد الأعطال الشائعة وطريقة فحصها"
+      ],
+      "tags": [
+        "clutch",
+        "نقل الحركة",
+        "احتكاك",
+        "تقرير"
+      ],
+      "level": "مقدمة",
+      "semester": "نموذج تجريبي",
+      "color": "#1F3A8A",
+      "icon": "clutch",
+      "addedAt": "2026-12-10T09:03:00.000Z",
+      "sample": true,
+      "sourceLang": "en",
+      "suggestedQuestions": [
+        "ما وظيفة الكلتش ولماذا لا نستغني عنه؟",
+        "كيف ينقل القابض العزم من المحرك؟",
+        "ما الفرق بين انزلاق القابض وتعلّقه؟",
+        "ما الذي أفحصه في القابض عند الصيانة؟"
+      ],
+      "stats": {
+        "pageCount": 3,
+        "explainedCount": 3,
+        "glossaryCount": 13,
+        "quizCount": 6,
+        "translationLangs": [
+          "ar"
+        ],
+        "readingMinutes": 2
+      },
+      "file": "books/clutch-sample.json"
+    },
+    {
+      "id": "gearbox-sample",
+      "title": "صندوق التروس",
+      "titleEn": "Manual Gearbox",
+      "subject": "نقل الحركة",
+      "categoryId": "automotive",
+      "description": "يشرح صندوق التروس اليدوي: لماذا نحتاجه، وكيف تضاعف التروس العزم، وما دور المزامن، وما أشهر أعطاله وفحوصاته.",
+      "outcomes": [
+        "تحسب نسبة التروس وتفهم معناها",
+        "تعرف مكونات الصندوق اليدوي",
+        "تشرح وظيفة المزامن",
+        "تحدد أعطال الصندوق وطرق الفحص"
+      ],
+      "tags": [
+        "gearbox",
+        "تروس",
+        "نسبة التروس",
+        "تقرير"
+      ],
+      "level": "مقدمة",
+      "semester": "نموذج تجريبي",
+      "color": "#7A1F3D",
+      "icon": "gear",
+      "addedAt": "2026-12-10T09:02:00.000Z",
+      "sample": true,
+      "sourceLang": "en",
+      "suggestedQuestions": [
+        "لماذا تحتاج السيارة إلى صندوق تروس؟",
+        "كيف أحسب نسبة التروس؟",
+        "ما وظيفة المزامن؟",
+        "لماذا يقفز الصندوق من التعشيق؟"
+      ],
+      "stats": {
+        "pageCount": 3,
+        "explainedCount": 3,
+        "glossaryCount": 11,
+        "quizCount": 6,
+        "translationLangs": [
+          "ar"
+        ],
+        "readingMinutes": 2
+      },
+      "file": "books/gearbox-sample.json"
+    }
+  ]
+}
