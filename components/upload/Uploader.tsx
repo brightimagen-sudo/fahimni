@@ -29,7 +29,7 @@ import { GENERATION_STEPS, getStudyMode } from "@/lib/modes";
 import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
 
 /** الطلاب يدخلون بمفتاح الاشتراك فقط؛ مفتاح الذكاء الاصطناعي يبقى عند صاحب الموقع. */
-const SHOW_OWN_KEY_PANEL = false;
+const SHOW_OWN_KEY_PANEL = true;
 import { loadUserAi } from "@/lib/userKey";
 import { extractPdfText, PdfExtractionError } from "@/lib/pdf";
 import { buildDocumentText, detectLanguage, meaningfulLength } from "@/lib/text";
