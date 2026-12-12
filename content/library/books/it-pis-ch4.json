@@ -1,0 +1,128 @@
+{
+ "schema": 1,
+ "meta": {
+  "id": "it-pis-ch4",
+  "title": "مبادئ نظم المعلومات: الفصل 4",
+  "titleEn": "Introduction to Information Systems",
+  "subject": "مبادئ نظم المعلومات",
+  "categoryId": "it-aabu",
+  "description": "البرمجيات: أنظمة وتطبيقات",
+  "outcomes": [
+   "أنواع البرمجيات",
+   "نظام التشغيل",
+   "التطبيقات وSaaS",
+   "لغات البرمجة",
+   "الرخص والمصدر المفتوح"
+  ],
+  "tags": [
+   "PIS",
+   "نظم المعلومات"
+  ],
+  "level": "مقدمة",
+  "semester": "IT",
+  "color": "#1F3A8A",
+  "icon": "book",
+  "addedAt": "2026-12-12T12:00:00.000Z",
+  "sample": false,
+  "sourceLang": "en",
+  "suggestedQuestions": [
+   "لخّص البرمجيات: أنظمة وتطبيقات"
+  ]
+ },
+ "overview": "البرمجيات: أنظمة وتطبيقات",
+ "summary": "### مراجعة\n- برمجيات الأنظمة تنسق العتاد والبرامج، والتطبيقات تحل مشاكل المستخدم.\n- نظام التشغيل يدير العتاد والواجهة والذاكرة والمهام والشبكة والأمن والملفات. النواة قلبه.\n- البرمجيات الخاصة تُبنى لشركة، والجاهزة تُشترى. SaaS اشتراك عبر الويب.\n- اللغات لها كلمات محجوزة وقواعد صياغة. المترجم يحول الشيفرة إلى لغة الآلة.\n- البرمجيات المجانية بلا ثمن، ومفتوحة المصدر تتيح الشيفرة. GPL تسمح بالتشغيل والدراسة والتوزيع والتحسين.",
+ "keyPoints": [
+  "أنواع البرمجيات",
+  "نظام التشغيل",
+  "التطبيقات وSaaS",
+  "لغات البرمجة",
+  "الرخص والمصدر المفتوح"
+ ],
+ "pages": [
+  {
+   "pageNumber": 1,
+   "text": "Systems software coordinates hardware and programs; application software solves user problems."
+  },
+  {
+   "pageNumber": 2,
+   "text": "The OS manages hardware, interface, memory, tasks, networking, security and files. The kernel is its core."
+  },
+  {
+   "pageNumber": 3,
+   "text": "Proprietary software is built for one company; off-the-shelf is bought. SaaS is subscribed over the Web."
+  },
+  {
+   "pageNumber": 4,
+   "text": "Languages have keywords and syntax. A compiler converts source code into machine language."
+  },
+  {
+   "pageNumber": 5,
+   "text": "Freeware is free; open-source shares source code. GPL allows running, studying, sharing and improving."
+  }
+ ],
+ "explanations": [
+  {
+   "pageNumber": 1,
+   "title": "أنواع البرمجيات",
+   "content": "برمجيات الأنظمة ثلاثة: نظام التشغيل، البرامج الخدمية، البرمجيات الوسيطة. ونطاق التأثير: شخصي، مجموعة، مؤسسة."
+  },
+  {
+   "pageNumber": 2,
+   "title": "نظام التشغيل",
+   "content": "الواجهات: أوامر، رسومية، طبيعية. API تخفي تفاصيل العتاد عن المبرمج. Multitasking برامج معًا، وTime-sharing مستخدمون معًا."
+  },
+  {
+   "pageNumber": 3,
+   "title": "التطبيقات وSaaS",
+   "content": "الخاصة تلائم أكثر وتكلف أكثر. SaaS يوفر المال لكن أمن البيانات مصدر قلق."
+  },
+  {
+   "pageNumber": 4,
+   "title": "لغات البرمجة",
+   "content": "منها المرئية، والكائنية التوجه، ولغات الجيل الخامس للذكاء الاصطناعي."
+  },
+  {
+   "pageNumber": 5,
+   "title": "الرخص والمصدر المفتوح",
+   "content": "مجاني لا يعني مفتوح المصدر. والعلة (bug) خلل يمنع البرنامج من العمل الصحيح."
+  }
+ ],
+ "translations": {
+  "ar": [
+   {
+    "pageNumber": 1,
+    "content": "برمجيات الأنظمة تنسق العتاد والبرامج، والتطبيقات تحل مشاكل المستخدم."
+   },
+   {
+    "pageNumber": 2,
+    "content": "نظام التشغيل يدير العتاد والواجهة والذاكرة والمهام والشبكة والأمن والملفات. النواة قلبه."
+   },
+   {
+    "pageNumber": 3,
+    "content": "البرمجيات الخاصة تُبنى لشركة، والجاهزة تُشترى. SaaS اشتراك عبر الويب."
+   },
+   {
+    "pageNumber": 4,
+    "content": "اللغات لها كلمات محجوزة وقواعد صياغة. المترجم يحول الشيفرة إلى لغة الآلة."
+   },
+   {
+    "pageNumber": 5,
+    "content": "البرمجيات المجانية بلا ثمن، ومفتوحة المصدر تتيح الشيفرة. GPL تسمح بالتشغيل والدراسة والتوزيع والتحسين."
+   }
+  ]
+ },
+ "quiz": [
+  {
+   "type": "mcq",
+   "question": "قلب نظام التشغيل هو:",
+   "options": [
+    "النواة Kernel",
+    "المترجم",
+    "الواجهة"
+   ],
+   "answerIndex": 0,
+   "explanation": "الصحيح: النواة Kernel",
+   "page": 1
+  }
+ ]
+}

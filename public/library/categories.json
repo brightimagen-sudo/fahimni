@@ -1,5 +1,14 @@
 {
-  "categories": [
-    { "id": "automotive", "title": "هندسة السيارات", "subtitle": "نقل الحركة والفرامل والمحاور" }
-  ]
+ "categories": [
+  {
+   "id": "it-aabu",
+   "title": "تكنولوجيا المعلومات - آل البيت",
+   "subtitle": "مواد IT"
+  },
+  {
+   "id": "automotive",
+   "title": "هندسة السيارات",
+   "subtitle": "نقل الحركة والفرامل والمحاور"
+  }
+ ]
 }

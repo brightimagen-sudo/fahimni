@@ -1,0 +1,128 @@
+{
+ "schema": 1,
+ "meta": {
+  "id": "it-pis-ch3",
+  "title": "مبادئ نظم المعلومات: الفصل 3",
+  "titleEn": "Introduction to Information Systems",
+  "subject": "مبادئ نظم المعلومات",
+  "categoryId": "it-aabu",
+  "description": "العتاد: الإدخال والمعالجة والتخزين",
+  "outcomes": [
+   "المعالج ودورة التنفيذ",
+   "الذاكرة",
+   "المعالجة المتعددة والمتوازية",
+   "التخزين الثانوي",
+   "أنواع الأجهزة والحوسبة الخضراء"
+  ],
+  "tags": [
+   "PIS",
+   "نظم المعلومات"
+  ],
+  "level": "مقدمة",
+  "semester": "IT",
+  "color": "#1F3A8A",
+  "icon": "book",
+  "addedAt": "2026-12-12T12:00:00.000Z",
+  "sample": false,
+  "sourceLang": "en",
+  "suggestedQuestions": [
+   "لخّص العتاد: الإدخال والمعالجة والتخزين"
+  ]
+ },
+ "overview": "العتاد: الإدخال والمعالجة والتخزين",
+ "summary": "### مراجعة\n- المعالج: وحدة الحساب والمنطق، وحدة التحكم، المسجلات. طور التعليمة: جلب وفك. طور التنفيذ: تنفيذ وتخزين.\n- RAM مؤقتة ومتطايرة. ROM غير متطايرة. الكاش أسرع من الذاكرة الرئيسية. 8 بت = بايت.\n- متعدد الأنوية يجمع معالجات في شريحة، وGPU للرسوميات، والحوسبة المتوازية والشبكية توزع العمل.\n- التخزين الثانوي دائم وأكبر وأرخص. وصول تسلسلي أو مباشر. أشرطة، أقراص، RAID، ضوئي، SSD، NAS، SAN.\n- محمول باليد، حاسوب محمول، مكتبي، محطة عمل، خادم، مركزي، فائق. الحوسبة الخضراء تقلل الأثر البيئي.",
+ "keyPoints": [
+  "المعالج ودورة التنفيذ",
+  "الذاكرة",
+  "المعالجة المتعددة والمتوازية",
+  "التخزين الثانوي",
+  "أنواع الأجهزة والحوسبة الخضراء"
+ ],
+ "pages": [
+  {
+   "pageNumber": 1,
+   "text": "CPU: ALU, control unit, registers. Instruction phase: fetch, decode. Execution phase: execute, store."
+  },
+  {
+   "pageNumber": 2,
+   "text": "RAM is temporary and volatile. ROM is nonvolatile. Cache is faster than main memory. 8 bits = 1 byte."
+  },
+  {
+   "pageNumber": 3,
+   "text": "Multicore combines processors on one chip; GPU handles graphics; parallel and grid computing share work."
+  },
+  {
+   "pageNumber": 4,
+   "text": "Secondary storage is nonvolatile, larger and cheaper. Sequential vs direct access. Tape, disk, RAID, optical, SSD, NAS, SAN."
+  },
+  {
+   "pageNumber": 5,
+   "text": "Handheld, laptop, desktop, workstation, server, mainframe, supercomputer. Green computing reduces environmental impact."
+  }
+ ],
+ "explanations": [
+  {
+   "pageNumber": 1,
+   "title": "المعالج ودورة التنفيذ",
+   "content": "ALU تحسب وتقارن، ووحدة التحكم تنسّق، والمسجلات تخزين مؤقت سريع جدًا."
+  },
+  {
+   "pageNumber": 2,
+   "title": "الذاكرة",
+   "content": "المتطايرة تفقد محتواها بانقطاع الكهرباء. السرعة تقاس بـ GHz وMIPS. قانون مور: كثافة الترانزستورات تتضاعف كل سنتين."
+  },
+  {
+   "pageNumber": 3,
+   "title": "المعالجة المتعددة والمتوازية",
+   "content": "المتوازية: المهمة نفسها على عدة معالجات. الشبكية: عدة حواسيب تتعاون على مشكلة."
+  },
+  {
+   "pageNumber": 4,
+   "title": "التخزين الثانوي",
+   "content": "الشريط تسلسلي ويفيد للنسخ الاحتياطي. NAS تخزين بعنوان على الشبكة، وSAN شبكة خاصة سريعة للتخزين."
+  },
+  {
+   "pageNumber": 5,
+   "title": "أنواع الأجهزة والحوسبة الخضراء",
+   "content": "الأقوى هو الحاسوب الفائق. وقابلية التوسع هي قدرة النظام على خدمة مستخدمين أكثر بزيادة إمكاناته."
+  }
+ ],
+ "translations": {
+  "ar": [
+   {
+    "pageNumber": 1,
+    "content": "المعالج: وحدة الحساب والمنطق، وحدة التحكم، المسجلات. طور التعليمة: جلب وفك. طور التنفيذ: تنفيذ وتخزين."
+   },
+   {
+    "pageNumber": 2,
+    "content": "RAM مؤقتة ومتطايرة. ROM غير متطايرة. الكاش أسرع من الذاكرة الرئيسية. 8 بت = بايت."
+   },
+   {
+    "pageNumber": 3,
+    "content": "متعدد الأنوية يجمع معالجات في شريحة، وGPU للرسوميات، والحوسبة المتوازية والشبكية توزع العمل."
+   },
+   {
+    "pageNumber": 4,
+    "content": "التخزين الثانوي دائم وأكبر وأرخص. وصول تسلسلي أو مباشر. أشرطة، أقراص، RAID، ضوئي، SSD، NAS، SAN."
+   },
+   {
+    "pageNumber": 5,
+    "content": "محمول باليد، حاسوب محمول، مكتبي، محطة عمل، خادم، مركزي، فائق. الحوسبة الخضراء تقلل الأثر البيئي."
+   }
+  ]
+ },
+ "quiz": [
+  {
+   "type": "mcq",
+   "question": "أي ذاكرة متطايرة؟",
+   "options": [
+    "ROM",
+    "RAM",
+    "القرص الصلب"
+   ],
+   "answerIndex": 1,
+   "explanation": "الصحيح: RAM",
+   "page": 1
+  }
+ ]
+}

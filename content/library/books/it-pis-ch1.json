@@ -1,0 +1,164 @@
+{
+ "schema": 1,
+ "meta": {
+  "id": "it-pis-ch1",
+  "title": "مبادئ نظم المعلومات: الفصل 1",
+  "titleEn": "Introduction to Information Systems",
+  "subject": "مبادئ نظم المعلومات",
+  "categoryId": "it-aabu",
+  "description": "شرح عربي مختصر وترجمة لأهم مفاهيم الفصل الأول.",
+  "outcomes": [
+   "تميّز البيانات عن المعلومات والمعرفة",
+   "تعدّد مكونات نظام المعلومات",
+   "تقارن بين TPS وMIS وDSS"
+  ],
+  "tags": [
+   "PIS",
+   "نظم المعلومات"
+  ],
+  "level": "مقدمة",
+  "semester": "IT",
+  "color": "#1F3A8A",
+  "icon": "book",
+  "addedAt": "2026-12-12T12:00:00.000Z",
+  "sample": false,
+  "sourceLang": "en",
+  "suggestedQuestions": [
+   "ما الفرق بين الكفاءة والفعالية؟"
+  ]
+ },
+ "overview": "مدخل إلى نظم المعلومات: مفاهيمها ومكوناتها وأنواعها ومراحل تطويرها.",
+ "summary": "### مراجعة سريعة\n- بيانات ← معلومات ← معرفة\n- إدخال، معالجة، إخراج، تغذية راجعة\n- TPS للمعاملات، MIS للتقارير، DSS للقرار",
+ "keyPoints": [
+  "البيانات والمعلومات والمعرفة",
+  "مفهوم النظام وأداؤه",
+  "نظام المعلومات المحوسب CBIS",
+  "التجارة الإلكترونية وأنظمة المؤسسة",
+  "الأنظمة الإدارية والذكية",
+  "تطوير الأنظمة"
+ ],
+ "pages": [
+  {
+   "pageNumber": 1,
+   "text": "Data are raw facts. Information is data organized so it has added value. Knowledge is knowing how to use information for a task."
+  },
+  {
+   "pageNumber": 2,
+   "text": "A system is a set of interacting elements with a goal: input, processing, output, feedback. Efficiency is output divided by what is consumed. Effectiveness is how far goals are met."
+  },
+  {
+   "pageNumber": 3,
+   "text": "An information system collects, processes, stores and outputs data, with feedback. A CBIS combines hardware, software, databases, telecommunications, people and procedures."
+  },
+  {
+   "pageNumber": 4,
+   "text": "E-commerce is business done electronically (B2B, B2C, C2C). M-commerce uses mobile devices. TPS records completed transactions. ERP integrates vital operations."
+  },
+  {
+   "pageNumber": 5,
+   "text": "MIS gives routine reports to managers. DSS supports specific, complex decisions. KMS stores and shares knowledge. Expert systems give advice like a specialist."
+  },
+  {
+   "pageNumber": 6,
+   "text": "Systems development: investigation, analysis, design, implementation, maintenance and review. Outsourcing delegates work to specialists."
+  }
+ ],
+ "explanations": [
+  {
+   "pageNumber": 1,
+   "title": "البيانات والمعلومات والمعرفة",
+   "content": "مثال: العلامة 45 بيانات. «45 من 50 وأعلى من معدل الشعبة» معلومة. وقرارك أي موضوع تراجع بناءً عليها معرفة. المعلومة القيّمة تكون دقيقة وكاملة، وإلا كانت القرارات خاطئة ومكلفة."
+  },
+  {
+   "pageNumber": 2,
+   "title": "مفهوم النظام وأداؤه",
+   "content": "فرّق بينهما في الامتحان: الكفاءة عن **الموارد**، والفعالية عن **الهدف**. ومعيار الأداء هدف محدد، مثل ألا تزيد القطع المعيبة عن 1%."
+  },
+  {
+   "pageNumber": 3,
+   "title": "نظام المعلومات المحوسب CBIS",
+   "content": "احفظ المكونات الستة. **الأفراد** أهم عنصر، و**الإجراءات** هي القواعد والسياسات. الإنترنت شبكة عالمية، والإنترانت داخلية للمؤسسة، والإكسترانت تفتح جزءًا منها لشركاء وزبائن محددين."
+  },
+  {
+   "pageNumber": 4,
+   "title": "التجارة الإلكترونية وأنظمة المؤسسة",
+   "content": "شراء طالب من متجر هو B2C، وبيعه كتابه لطالب آخر C2C. كل عملية بيع أو دفع راتب **معاملة** يسجلها TPS."
+  },
+  {
+   "pageNumber": 5,
+   "title": "الأنظمة الإدارية والذكية",
+   "content": "السؤال المتكرر: MIS تقارير **روتينية** تركز على الكفاءة، وDSS لمشكلة **معقدة** ويركز على فعالية القرار. من الذكاء الاصطناعي: الروبوتات والرؤية ومعالجة اللغة والتعلم والشبكات العصبية."
+  },
+  {
+   "pageNumber": 6,
+   "title": "تطوير الأنظمة",
+   "content": "التحقيق: ما المشكلة؟ التحليل: ما عيوب النظام الحالي؟ التصميم: كيف سيعمل الجديد؟ التنفيذ: بناؤه وتشغيله. الصيانة: إبقاؤه ملائمًا."
+  }
+ ],
+ "translations": {
+  "ar": [
+   {
+    "pageNumber": 1,
+    "content": "البيانات حقائق خام. المعلومات بيانات منظمة صار لها قيمة إضافية. المعرفة فهم كيف تُستخدم المعلومات لإنجاز مهمة."
+   },
+   {
+    "pageNumber": 2,
+    "content": "النظام عناصر متفاعلة لتحقيق هدف: إدخال ومعالجة وإخراج وتغذية راجعة. الكفاءة هي الناتج مقسومًا على المستهلك. الفعالية مدى تحقيق الأهداف."
+   },
+   {
+    "pageNumber": 3,
+    "content": "نظام المعلومات يجمع البيانات ويعالجها ويخزنها ويخرجها مع تغذية راجعة. ويتكون المحوسب من عتاد وبرمجيات وقواعد بيانات واتصالات وأفراد وإجراءات."
+   },
+   {
+    "pageNumber": 4,
+    "content": "التجارة الإلكترونية تعاملات تُنفّذ إلكترونيًا بين الشركات والمستهلكين. التجارة المتنقلة تستخدم الأجهزة المحمولة. نظام معالجة المعاملات يسجّل العمليات المنجزة، وERP يدمج العمليات الحيوية."
+   },
+   {
+    "pageNumber": 5,
+    "content": "MIS يقدم تقارير دورية للمديرين. DSS يدعم قرارات محددة ومعقدة. KMS يخزن المعرفة ويشاركها. النظام الخبير يقدم اقتراحات كالمختص."
+   },
+   {
+    "pageNumber": 6,
+    "content": "مراحل تطوير النظام: التحقيق، التحليل، التصميم، التنفيذ، ثم الصيانة والمراجعة. التعهيد إسناد العمل لشركات متخصصة."
+   }
+  ]
+ },
+ "quiz": [
+  {
+   "type": "mcq",
+   "question": "أي مما يلي يقيس مدى تحقيق النظام لأهدافه؟",
+   "options": [
+    "الكفاءة",
+    "الفعالية",
+    "الإدخال"
+   ],
+   "answerIndex": 1,
+   "explanation": "الفعالية عن الأهداف، والكفاءة عن الموارد.",
+   "page": 2
+  },
+  {
+   "type": "mcq",
+   "question": "أي نظام يدعم قرارًا معقدًا لمشكلة محددة؟",
+   "options": [
+    "TPS",
+    "MIS",
+    "DSS"
+   ],
+   "answerIndex": 2,
+   "explanation": "DSS لدعم القرار.",
+   "page": 5
+  },
+  {
+   "type": "mcq",
+   "question": "بيع مستهلك لمستهلك آخر يسمى:",
+   "options": [
+    "B2B",
+    "C2C",
+    "B2C"
+   ],
+   "answerIndex": 1,
+   "explanation": "C2C.",
+   "page": 4
+  }
+ ]
+}

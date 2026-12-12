@@ -1,0 +1,139 @@
+{
+ "schema": 1,
+ "meta": {
+  "id": "it-cpp-4",
+  "title": "C++ الوحدة 4: الشروط وجملة if",
+  "titleEn": "C++ Programming 1",
+  "subject": "برمجة C++",
+  "categoryId": "it-aabu",
+  "description": "الشروط وجملة if",
+  "outcomes": [
+   "بنى التحكم",
+   "العلاقية والمساواة",
+   "المنطقية",
+   "النوع bool",
+   "جملة if"
+  ],
+  "tags": [
+   "C++"
+  ],
+  "level": "مقدمة",
+  "semester": "IT",
+  "color": "#0F766E",
+  "icon": "book",
+  "addedAt": "2026-12-12T12:00:00.000Z",
+  "sample": false,
+  "sourceLang": "en",
+  "suggestedQuestions": [
+   "اشرح الشروط وجملة if"
+  ]
+ },
+ "overview": "الشروط وجملة if",
+ "summary": "### مراجعة\n- ثلاثة أنواع: التتابع، الاختيار (if وif/else وswitch)، التكرار (while وdo/while وfor).\n- < > <= >= == != تعطي صح أو خطأ.\n- && و، || أو، ! نفي.\n- طباعة bool تظهر 1 أو 0، وأي رقم غير الصفر يعتبر true.\n- if (شرط) جملة، واستخدم الأقواس لأكثر من جملة.",
+ "keyPoints": [
+  "بنى التحكم",
+  "العلاقية والمساواة",
+  "المنطقية",
+  "النوع bool",
+  "جملة if"
+ ],
+ "pages": [
+  {
+   "pageNumber": 1,
+   "text": "Three kinds: sequence, selection (if, if/else, switch), repetition (while, do/while, for)."
+  },
+  {
+   "pageNumber": 2,
+   "text": "< > <= >= == != produce true or false."
+  },
+  {
+   "pageNumber": 3,
+   "text": "&& is AND, || is OR, ! is NOT."
+  },
+  {
+   "pageNumber": 4,
+   "text": "Printing bool shows 1 or 0. Any nonzero number becomes true."
+  },
+  {
+   "pageNumber": 5,
+   "text": "if (condition) statement; use braces for more than one statement."
+  }
+ ],
+ "explanations": [
+  {
+   "pageNumber": 1,
+   "title": "بنى التحكم",
+   "content": "do/while تفحص الشرط بعد التنفيذ فتنفذ مرة على الأقل. وfor تناسب عدد المرات المعروف."
+  },
+  {
+   "pageNumber": 2,
+   "title": "العلاقية والمساواة",
+   "content": "أولوية العلاقية أعلى من == و!=."
+  },
+  {
+   "pageNumber": 3,
+   "title": "المنطقية",
+   "content": "AND صحيحة فقط إذا الطرفان صحيحان، وOR خاطئة فقط إذا الطرفان خاطئان."
+  },
+  {
+   "pageNumber": 4,
+   "title": "النوع bool",
+   "content": "`x = 5 > 7;` تطبع 0، و`x = 5;` لمتغير bool تطبع 1."
+  },
+  {
+   "pageNumber": 5,
+   "title": "جملة if",
+   "content": "بدون أقواس تتبع الشرط أول جملة فقط.\n```cpp\nif (num > 0) {\n  cout << \"Positive\";\n}\n```"
+  }
+ ],
+ "translations": {
+  "ar": [
+   {
+    "pageNumber": 1,
+    "content": "ثلاثة أنواع: التتابع، الاختيار (if وif/else وswitch)، التكرار (while وdo/while وfor)."
+   },
+   {
+    "pageNumber": 2,
+    "content": "< > <= >= == != تعطي صح أو خطأ."
+   },
+   {
+    "pageNumber": 3,
+    "content": "&& و، || أو، ! نفي."
+   },
+   {
+    "pageNumber": 4,
+    "content": "طباعة bool تظهر 1 أو 0، وأي رقم غير الصفر يعتبر true."
+   },
+   {
+    "pageNumber": 5,
+    "content": "if (شرط) جملة، واستخدم الأقواس لأكثر من جملة."
+   }
+  ]
+ },
+ "quiz": [
+  {
+   "type": "mcq",
+   "question": "bool x = 5 > 7; يطبع:",
+   "options": [
+    "1",
+    "0",
+    "false"
+   ],
+   "answerIndex": 1,
+   "explanation": "الصحيح: 0",
+   "page": 1
+  },
+  {
+   "type": "mcq",
+   "question": "أي بنية تنفذ مرة على الأقل؟",
+   "options": [
+    "while",
+    "for",
+    "do/while"
+   ],
+   "answerIndex": 2,
+   "explanation": "الصحيح: do/while",
+   "page": 1
+  }
+ ]
+}
