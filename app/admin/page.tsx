@@ -14,6 +14,8 @@ import {
   Smartphone,
   Trash2,
 } from "lucide-react";
+import { Brand } from "@/components/ui/Brand";
+import { BooksAdmin } from "@/components/BooksAdmin";
 import { buttonStyles, inputStyles } from "@/lib/ui";
 
 interface DeviceRow {
@@ -140,6 +142,17 @@ export default function AdminPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [copied, setCopied] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
+
+  const [tab, setTab] = useState<"keys" | "books">("keys");
+
+  const exportCsv = () => {
+    const cell = (v: unknown) => `"${String(v ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+    const rows = [["الطالب", "الهاتف", "المفتاح", "ينتهي", "الحالة"], ...visible.map((k) => [k.student_name, k.phone, k.code, formatDate(k.expires_at), STATUS_LABEL[statusOf(k)]])];
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\n")], { type: "text/csv" }));
+    link.download = "fahimni-students.csv";
+    link.click();
+  };
 
   const load = useCallback(async () => {
     setError(null);
@@ -269,7 +282,7 @@ export default function AdminPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-paper px-4">
         <div className="w-full max-w-sm rounded-xl border border-white/10 bg-sheet p-6 shadow-sm">
-          <h1 className="mb-1 text-lg font-semibold text-white">لوحة التحكم</h1>
+          <h1 className="mb-3 flex items-end gap-2 text-lg font-semibold text-white"><Brand /> أدمن</h1>
           <p className="mb-4 text-[13.5px] text-slate-400">أدخل كلمة سر الإدارة.</p>
           <input
             type="password"
@@ -315,8 +328,8 @@ export default function AdminPage() {
       <div className="mx-auto w-full max-w-5xl">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold text-white">لوحة تحكم فَهِّمني</h1>
-            <p className="text-[13px] text-slate-400">إدارة مفاتيح الاشتراك للطلاب</p>
+            <h1 className="flex items-end gap-2 text-xl font-semibold text-white"><Brand /> أدمن</h1>
+            <p className="text-[13px] text-slate-400">إدارة الاشتراكات والكتب</p>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => void load()} className={buttonStyles("secondary", "sm")}>
@@ -336,6 +349,13 @@ export default function AdminPage() {
           </p>
         ) : null}
 
+        <nav className="mb-4 flex gap-2">
+          {([["keys", "الطلاب والمفاتيح"], ["books", "الكتب"]] as const).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={buttonStyles(tab === id ? "primary" : "secondary", "md")}>{label}</button>
+          ))}
+          {tab === "keys" ? <button type="button" onClick={exportCsv} className={buttonStyles("ghost", "sm", "mr-auto")}>تصدير Excel (CSV)</button> : null}
+        </nav>
+        {tab === "books" ? <BooksAdmin /> : (<>
         <section className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             { label: "كل المفاتيح", value: stats.total },
@@ -537,6 +557,7 @@ export default function AdminPage() {
             );
           })}
         </section>
+        </>)}
       </div>
     </main>
   );

@@ -9,6 +9,7 @@ import { Library } from "@/components/landing/Library";
 import { Tools } from "@/components/landing/Tools";
 import { Faq } from "@/components/landing/Faq";
 import { Footer } from "@/components/landing/Footer";
+import { Materials } from "@/components/Materials";
 import { Workspace, type BookReaderProps } from "@/components/workspace/Workspace";
 import { ShelfSection } from "@/components/shelf/ShelfSection";
 import type { OpenOptions } from "@/components/shelf/BookStage";
@@ -129,6 +130,7 @@ function HomeContent() {
                   {openError}
                 </p>
               ) : null}
+              <Materials />
               <Library onOpen={handleComplete} />
               <Tools />
               <Faq />
