@@ -119,18 +119,18 @@ function HomeContent() {
           >
             <SiteHeader />
             <main>
-              <LandingHero
-                providerStatus={providerStatus}
-                checkingProvider={checkingProvider}
-                onComplete={handleComplete}
-              />
+              <Materials />
               <ShelfSection onOpenBook={openBook} />
               {openError ? (
                 <p role="alert" className="mx-auto max-w-6xl px-4 pb-6 text-[14.5px] text-pen-dark sm:px-6">
                   {openError}
                 </p>
               ) : null}
-              <Materials />
+              <LandingHero
+                providerStatus={providerStatus}
+                checkingProvider={checkingProvider}
+                onComplete={handleComplete}
+              />
               <Library onOpen={handleComplete} />
               <Tools />
               <Faq />

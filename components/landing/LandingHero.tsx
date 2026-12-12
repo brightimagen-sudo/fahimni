@@ -12,13 +12,13 @@ interface LandingHeroProps {
 
 export function LandingHero({ providerStatus, checkingProvider, onComplete }: LandingHeroProps) {
   return (
-    <section id="top" className="scroll-mt-20">
+    <section id="assistant" className="scroll-mt-28 border-t border-white/[0.12]">
       <div className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pt-14 lg:pb-20 lg:pt-16">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
           <div className="min-w-0">
-            <h1 className="font-display text-balance text-[2.7rem] font-bold leading-[1.35] text-white sm:text-[3.6rem] lg:text-[4.1rem]">
+            <h2 className="font-display text-balance text-[2rem] font-bold leading-[1.35] text-white sm:text-[2.5rem]">
               كل صفحة من محاضرتك، مشروحة بجانبها.
-            </h1>
+            </h2>
             <p className="mt-5 max-w-[34rem] text-[16px] leading-9 text-slate-400">
               ارفع ملف PDF بأي لغة. تحصل على شرح عربي لكل صفحة بنفس ترتيبها، وترجمة
               كاملة للنص، وامتحان من المحاضرة نفسها يذكر لك رقم الصفحة بعد كل إجابة.
