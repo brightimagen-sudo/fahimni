@@ -8,7 +8,6 @@ import {
   loadUserAi,
   saveUserAi,
   type UserAiSettings,
-  type UserProvider,
 } from "@/lib/userKey";
 
 interface ApiKeyPanelProps {
@@ -45,7 +44,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
   const handleSave = () => {
     const next: UserAiSettings = {
       apiKey: draft.apiKey.replace(/\s+/g, ""),
-      provider: draft.provider,
+      provider: "gemini",
       model: draft.model.trim(),
     };
     if (!next.apiKey) return;
@@ -66,62 +65,43 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
     setOpen(!serverConfigured);
   };
 
-  const setProvider = (provider: UserProvider) => setDraft((d) => ({ ...d, provider }));
-
   return (
-    <div className="mt-4 rounded-xl border border-gold/20 bg-gold/[0.045] p-3">
+    <div id="gemini-key" className="scroll-mt-28 rounded-2xl border-2 border-brand bg-sheet p-4 shadow-lift">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between gap-2 text-start"
         aria-expanded={open}
       >
-        <span className="flex items-center gap-2 text-[11px] font-medium text-amber-100">
+        <span className="flex items-center gap-2 text-base font-medium text-amber-100">
           <KeyRound className="h-4 w-4 text-gold-light" />
-          مفتاح API
+          مفتاح Gemini
           {hasSavedKey ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-normal text-emerald-300/90">
+            <span className="inline-flex items-center gap-1 text-sm font-normal text-emerald-300/90">
               <CheckCircle2 className="h-3 w-3" />
               {justSaved ? "تم الحفظ" : "مفتاحك محفوظ في متصفحك"}
             </span>
           ) : serverConfigured ? (
-            <span className="text-[10px] font-normal text-amber-100/50">(اختياري)</span>
+            <span className="text-sm font-normal text-amber-100/50">(اختياري)</span>
           ) : (
-            <span className="text-[10px] font-normal text-amber-100/60">مطلوب لتشغيل الشرح</span>
+            <span className="text-sm font-normal text-amber-100/60">مطلوب لتشغيل الشرح</span>
           )}
         </span>
-        <span className="text-[10px] text-amber-100/50">{open ? "إخفاء" : "تعديل"}</span>
+        <span className="text-sm text-amber-100/50">{open ? "إخفاء" : "تعديل"}</span>
       </button>
+
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+        className="focus-ring mt-3 flex items-center justify-center gap-2 rounded-xl bg-marker px-4 py-3 text-base font-bold text-[#111B34] transition hover:scale-[1.02]">
+        احصل على مفتاحك المجاني من Gemini
+        <ExternalLink className="h-4 w-4" />
+      </a>
 
       {open ? (
         <div className="mt-3 space-y-3">
-          <p className="text-[10px] leading-5 text-amber-100/55">
+          <p className="text-sm leading-5 text-amber-100/55">
             أدخل مفتاح الذكاء الاصطناعي الخاص بك. يُحفظ داخل متصفحك فقط ويُرسل مع كل طلب
             مباشرة إلى المزوّد، ولا نخزّنه على خوادمنا.
           </p>
-
-          <div className="flex gap-2">
-            {(
-              [
-                ["gemini", "Gemini"],
-                ["openai", "OpenAI / OpenRouter"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setProvider(id)}
-                className={
-                  "flex-1 rounded-lg border px-2 py-1.5 text-[10px] transition " +
-                  (draft.provider === id
-                    ? "border-gold/50 bg-gold/15 text-amber-100"
-                    : "border-white/10 bg-sheet text-slate-400 hover:border-white/20")
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
 
           <div className="relative">
             <input
@@ -132,8 +112,8 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
               placeholder={draft.provider === "gemini" ? "AIza…" : "sk-…"}
               autoComplete="off"
               spellCheck={false}
-              aria-label="مفتاح API"
-              className="w-full rounded-lg border border-white/10 bg-sheet py-2 pe-9 ps-3 font-mono text-[11px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-gold/50"
+              aria-label="مفتاح Gemini"
+              className="w-full rounded-lg border border-white/10 bg-sheet py-2 pe-9 ps-3 font-mono text-base text-slate-200 outline-none placeholder:text-slate-600 focus:border-gold/50"
             />
             <button
               type="button"
@@ -158,25 +138,16 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
             autoComplete="off"
             spellCheck={false}
             aria-label="اسم الموديل"
-            className="w-full rounded-lg border border-white/10 bg-sheet px-3 py-2 font-mono text-[11px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-gold/50"
+            className="w-full rounded-lg border border-white/10 bg-sheet px-3 py-2 font-mono text-base text-slate-200 outline-none placeholder:text-slate-600 focus:border-gold/50"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <a
-              href="https://aistudio.google.com/apikey"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[10px] text-sky-300/80 hover:text-sky-200"
-            >
-              احصل على مفتاح Gemini مجاني
-              <ExternalLink className="h-3 w-3" />
-            </a>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex gap-2">
               {hasSavedKey ? (
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-400 hover:border-red-400/40 hover:text-red-300"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-400 hover:border-red-400/40 hover:text-red-300"
                 >
                   <Trash2 className="h-3 w-3" />
                   حذف
@@ -186,7 +157,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
                 type="button"
                 onClick={handleSave}
                 disabled={!draft.apiKey.trim() || (hasSavedKey && !dirty)}
-                className="rounded-lg bg-gold/90 px-3 py-1.5 text-[10px] font-semibold text-black transition hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg bg-gold/90 px-3 py-1.5 text-sm font-semibold text-black transition hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
               >
                 حفظ المفتاح
               </button>

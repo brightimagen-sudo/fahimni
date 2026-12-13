@@ -8,8 +8,8 @@
   --paper: #eef0f5;
   --sheet: #ffffff;
   --line: rgba(17, 27, 52, 0.14);
-  --pen: #2f43d8;
-  --marker: #ffe14d;
+  --pen: rgb(var(--brand));
+  --marker: rgb(var(--mark));
   --margin-red: #d6372b;
   --font-latin: var(--font-arabic);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -697,3 +697,28 @@
 /* الوضع الليلي: قلب الألوان مع إبقاء درجة اللون، والصور وصفحات PDF تبقى كما هي */
 html.night { background: #14161c; filter: invert(0.92) hue-rotate(180deg); }
 html.night :is(img, video, canvas) { filter: invert(1) hue-rotate(180deg); }
+
+/* تخصيص وحركات */
+:root { --brand: 47 67 216; --mark: 255 225 77; --dim: rgb(10 15 30 / 0.62); }
+html.night { --dim: rgb(255 255 255 / 0.62); }
+html.sz1 main, html.sz1 header { zoom: 1.12; }
+html.sz2 main, html.sz2 header { zoom: 1.25; }
+.aurora { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.aurora::after { content: ""; position: absolute; width: 420px; height: 420px; left: calc(var(--mx, -999px) - 210px); top: calc(var(--my, -999px) - 210px); background: radial-gradient(circle, rgb(var(--brand) / 0.1), transparent 65%); }
+.aurora b { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; background: radial-gradient(circle, rgb(var(--brand) / 0.11), transparent 65%); animation: drift 18s ease-in-out infinite alternate; top: -15vmax; right: -10vmax; }
+.aurora b:nth-child(2) { background: radial-gradient(circle, rgb(var(--mark) / 0.2), transparent 65%); top: auto; bottom: -18vmax; right: auto; left: -12vmax; animation-duration: 23s; }
+.aurora b:nth-child(3) { top: 35%; right: 40%; animation-duration: 29s; animation-direction: alternate-reverse; }
+.spark { position: fixed; z-index: 80; width: 8px; height: 8px; margin: -4px; border-radius: 50%; pointer-events: none; }
+.tour-ring { position: fixed; z-index: 60; border-radius: 28px; pointer-events: none; box-shadow: 0 0 0 9999px var(--dim); outline: 4px solid rgb(var(--mark)); animation: pulse 1.4s ease-in-out infinite; }
+main section { animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+main section:nth-of-type(2) { animation-delay: 0.15s; }
+main section:nth-of-type(3) { animation-delay: 0.3s; }
+main button.rounded-xl { transition: translate 0.25s, box-shadow 0.25s; }
+main button.rounded-xl:hover { translate: 0 -6px; box-shadow: 0 18px 40px rgb(var(--brand) / 0.25); }
+.bg-brand { background-image: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%); background-size: 250% 100%; animation: sheen 3.6s linear infinite; }
+@keyframes drift { to { transform: translate(-12vw, 14vh) scale(1.25); } }
+@keyframes rise { from { opacity: 0; translate: 0 36px; filter: blur(6px); } }
+@keyframes sheen { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@keyframes pulse { 50% { outline-offset: 8px; } }
+html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .aurora b, .bg-brand, .tour-ring, main section { animation: none !important; } }

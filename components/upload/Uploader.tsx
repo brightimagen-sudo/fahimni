@@ -314,6 +314,14 @@ export function Uploader({
       className="surface-card relative overflow-hidden scroll-mt-28"
       aria-labelledby="uploader-title"
     >
+      <div className="relative px-4 pt-4 sm:px-6 sm:pt-6">
+        {SHOW_OWN_KEY_PANEL ? (
+          <ApiKeyPanel
+            serverConfigured={Boolean(providerStatus?.configured)}
+            onKeyChange={setHasUserKey}
+          />
+        ) : null}
+      </div>
       <div
         aria-hidden="true"
         className="absolute inset-x-12 top-0 h-px bg-gradient-to-l from-transparent via-brand/60 to-transparent"
@@ -700,12 +708,6 @@ export function Uploader({
           </AnimatePresence>
         </div>
 
-        {SHOW_OWN_KEY_PANEL ? (
-          <ApiKeyPanel
-            serverConfigured={Boolean(providerStatus?.configured)}
-            onKeyChange={setHasUserKey}
-          />
-        ) : null}
 
         <div className="mt-4 border-t border-white/[0.05] pt-3">
           {checkingProvider ? (

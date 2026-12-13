@@ -21,7 +21,7 @@ const config: Config = {
         white: "#111B34",
         sheet: "#FFFFFF",
         paper: "#EEF0F5",
-        marker: { DEFAULT: "#FFE14D", soft: "#FFF3A8" },
+        marker: { DEFAULT: "rgb(var(--mark) / <alpha-value>)", soft: "#FFF3A8" },
         pen: { DEFAULT: "#D6372B", dark: "#A8251C" },
         tick: { DEFAULT: "#1F8F5A", dark: "#146B42" },
         ink: {
@@ -34,7 +34,7 @@ const config: Config = {
           600: "#DDE2EC",
         },
         brand: {
-          DEFAULT: "#2F43D8",
+          DEFAULT: "rgb(var(--brand) / <alpha-value>)",
           light: "#4658E6",
           soft: "#2433A8",
           dark: "#1B2A9A",
