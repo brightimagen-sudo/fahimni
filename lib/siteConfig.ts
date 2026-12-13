@@ -4,6 +4,7 @@
  */
 export const SITE_CONFIG = {
   whatsappNumber: "962791888349",
-  priceText: "٣ دنانير شهريًا",
+  priceText: "ليرتين شهريًا",
+  oldPriceText: "٤ ليرات",
   paymentHint: "حوّل المبلغ ثم راسلنا على واتساب مع صورة التحويل، وسنرسل لك مفتاح الدخول.",
 };

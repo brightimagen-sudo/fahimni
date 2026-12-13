@@ -199,7 +199,12 @@ export function AccessGate({ children }: { children: ReactNode }) {
         </div>
 
         <div className="mt-5 rounded-xl border border-white/10 bg-sheet/70 p-5 text-center">
-          <p className="text-[14px] font-medium text-white">ما عندك مفتاح؟ الاشتراك {SITE_CONFIG.priceText}</p>
+          <p className="text-[14px] font-medium text-white">ما عندك مفتاح؟</p>
+          <p className="mt-2 text-sm font-semibold text-pen-dark">🔥 عرض خاص لفترة محدودة</p>
+          <p className="mt-1 text-white">
+            <s className="text-slate-400 decoration-pen decoration-2"><span className="sr-only">بدل </span>{SITE_CONFIG.oldPriceText}</s>{" "}
+            <strong className="hl text-2xl">{SITE_CONFIG.priceText}</strong>
+          </p>
           <p className="mt-2 text-[13.5px] leading-6 text-slate-400">{SITE_CONFIG.paymentHint}</p>
           <a
             href={waLink}

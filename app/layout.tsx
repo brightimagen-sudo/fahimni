@@ -1,3 +1,4 @@
+import { NightToggle } from "@/components/ui/NightToggle";
 import type { Metadata, Viewport } from "next";
 import { Aref_Ruqaa, Readex_Pro } from "next/font/google";
 import "katex/dist/katex.min.css";
@@ -79,7 +80,8 @@ export default function RootLayout({
       dir="rtl"
       className={`${arabic.variable} ${display.variable}`}
     >
-      <body>{children}</body>
+      <body>{children}
+        <NightToggle /></body>
     </html>
   );
 }

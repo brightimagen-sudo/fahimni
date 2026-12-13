@@ -693,3 +693,7 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* الوضع الليلي: قلب الألوان مع إبقاء درجة اللون، والصور وصفحات PDF تبقى كما هي */
+html.night { background: #14161c; filter: invert(0.92) hue-rotate(180deg); }
+html.night :is(img, video, canvas) { filter: invert(1) hue-rotate(180deg); }
