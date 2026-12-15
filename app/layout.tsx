@@ -60,13 +60,15 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  // يمنع إضافات/إعدادات "الوضع الداكن التلقائي" من قلب ألوان الموقع
+  other: { "darkreader-lock": "" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#EEF0F5",
-  colorScheme: "light",
+  colorScheme: "only light",
 };
 
 export default function RootLayout({

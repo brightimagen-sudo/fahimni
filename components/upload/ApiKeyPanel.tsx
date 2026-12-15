@@ -40,7 +40,7 @@ async function testKey(key: string): Promise<"ok" | "invalid" | "unknown"> {
 
 const STEPS = [
   { title: "افتح Google AI Studio", body: "سجّل الدخول بحساب Google الخاص بك. الخدمة مجانية." },
-  { title: "أنشئ المفتاح وانسخه", body: "اضغط «Create API key» ثم انسخ المفتاح الذي يبدأ بـ AIza." },
+  { title: "أنشئ المفتاح وانسخه", body: "اضغط «Create API key» ثم انسخ المفتاح كاملًا (يبدأ بـ AIza أو AQ.)." },
   { title: "الصقه هنا واحفظ", body: "اضغط «لصق» أو الصقه يدويًا في الخانة أدناه، ثم «حفظ وتجربة المفتاح»." },
 ];
 
@@ -50,12 +50,14 @@ const CSS = `
 @keyframes fh-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
 @keyframes fh-pop { 0% { transform: scale(.96); } 50% { transform: scale(1.025); } 100% { transform: scale(1); } }
 @keyframes fh-nudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes fh-glow { 0%,100% { box-shadow: 0 0 0 2px rgb(var(--mark) / .9), 0 0 10px 2px rgb(var(--mark) / .55); } 50% { box-shadow: 0 0 0 3px rgb(var(--mark)), 0 0 28px 9px rgb(var(--mark) / .75); } }
+.fh-glow { animation: fh-glow 1.8s ease-in-out infinite; border-radius: .5rem; }
 .fh-need { animation: fh-ring 2.2s ease-out infinite; }
 .fh-key-icon { animation: fh-key 3.2s ease-in-out infinite; transform-origin: 70% 30%; }
 .fh-shake { animation: fh-shake .6s ease-in-out; }
 .fh-pop { animation: fh-pop .5s ease-out; }
 .fh-nudge { animation: fh-nudge 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .fh-need, .fh-key-icon, .fh-shake, .fh-pop, .fh-nudge { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .fh-glow { animation: none; box-shadow: 0 0 0 3px rgb(var(--mark)), 0 0 18px 4px rgb(var(--mark) / .6); } .fh-need, .fh-key-icon, .fh-shake, .fh-pop, .fh-nudge { animation: none !important; } }
 `;
 
 export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps) {
@@ -103,7 +105,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
   const hasOtherKey = Boolean(saved.apiKey) && saved.provider !== "gemini";
   const required = !serverConfigured && !hasGeminiKey;
   const clean = value.replace(/\s+/g, "");
-  const looksValid = /^AIza[\w-]{30,}$/.test(clean);
+  const looksValid = /^[\w.-]{20,}$/.test(clean);
 
   const announce = () => window.dispatchEvent(new Event(KEY_EVENT));
 
@@ -124,8 +126,8 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
 
   const save = async () => {
     if (!clean) return;
-    if (!clean.startsWith("AIza")) {
-      setMessage({ text: "مفتاح Gemini يبدأ دائمًا بـ AIza. تأكد أنك نسخت المفتاح الصحيح.", tone: "error" });
+    if (!/^[\w.-]{20,}$/.test(clean)) {
+      setMessage({ text: "المفتاح قصير أو فيه رموز غير صحيحة. انسخه كاملًا من Google AI Studio بدون مسافات.", tone: "error" });
       return;
     }
     setBusy(true);
@@ -261,7 +263,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
           الصق المفتاح هنا
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
+          <div dir="ltr" className={`relative flex-1 ${required && !clean ? "fh-glow" : ""}`}>
             <input
               ref={input}
               id="gemini-key-input"
@@ -275,7 +277,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
               onKeyDown={(event) => {
                 if (event.key === "Enter") void save();
               }}
-              placeholder="AIza…"
+              placeholder="الصق المفتاح هنا (AIza… أو AQ.…)"
               autoComplete="off"
               spellCheck={false}
               className="focus-ring w-full rounded-lg border border-white/20 bg-sheet py-2.5 pe-10 ps-3 font-mono text-[15px] text-white placeholder:text-slate-600"
@@ -308,7 +310,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
           {message ? (
             <span className={message.tone === "error" ? "text-pen-dark" : "text-slate-400"}>{message.text}</span>
           ) : clean && !looksValid ? (
-            <span className="text-slate-500">المفتاح الصحيح يبدأ بـ AIza ويتكون من نحو 39 حرفًا.</span>
+            <span className="text-slate-500">المفتاح قصير. انسخه كاملًا من Google AI Studio.</span>
           ) : null}
         </p>
 

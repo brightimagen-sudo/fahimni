@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --ink: #111b34;
   --paper: #eef0f5;
   --sheet: #ffffff;
@@ -722,3 +722,6 @@ main button.rounded-xl:hover { translate: 0 -6px; box-shadow: 0 18px 40px rgb(va
 @keyframes pulse { 50% { outline-offset: 8px; } }
 html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .aurora b, .bg-brand, .tour-ring, main section { animation: none !important; } }
+
+/* الوضع الليلي يقلب ألوان الصفحة؛ نُعيد قلب أوجه الكتب فتبقى ألوان الكتب الأصلية على الرف */
+html.night .bk-face { filter: invert(1) hue-rotate(180deg); }
