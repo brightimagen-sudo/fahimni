@@ -10,6 +10,7 @@ import { Tools } from "@/components/landing/Tools";
 import { Faq } from "@/components/landing/Faq";
 import { Footer } from "@/components/landing/Footer";
 import { Materials } from "@/components/Materials";
+import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
 import { Workspace, type BookReaderProps } from "@/components/workspace/Workspace";
 import { ShelfSection } from "@/components/shelf/ShelfSection";
 import type { OpenOptions } from "@/components/shelf/BookStage";
@@ -119,6 +120,9 @@ function HomeContent() {
           >
             <SiteHeader />
             <main>
+              <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
+                <ApiKeyPanel serverConfigured={Boolean(providerStatus?.configured)} />
+              </div>
               <Materials />
               <ShelfSection onOpenBook={openBook} />
               {openError ? (

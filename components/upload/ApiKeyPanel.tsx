@@ -1,170 +1,343 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, ExternalLink, Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  EMPTY_USER_AI,
-  clearUserAi,
-  loadUserAi,
-  saveUserAi,
-  type UserAiSettings,
-} from "@/lib/userKey";
+  CheckCircle2,
+  ClipboardPaste,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Trash2,
+} from "lucide-react";
+import { EMPTY_USER_AI, clearUserAi, loadUserAi, saveUserAi, type UserAiSettings } from "@/lib/userKey";
+import { buttonStyles } from "@/lib/ui";
 
 interface ApiKeyPanelProps {
-  /** True when the site owner already configured a server-side key. */
+  /** صحيح إذا كان صاحب الموقع قد ضبط مفتاحًا على الخادم (فيصبح مفتاح الطالب اختياريًا). */
   serverConfigured: boolean;
   onKeyChange?: (hasKey: boolean) => void;
 }
 
+const KEY_EVENT = "fahimni:key-changed";
+const NEED_KEY_EVENT = "fahimni:need-key";
+const STUDIO_URL = "https://aistudio.google.com/apikey";
+
+/** يتحقق من المفتاح عند Google قبل حفظه. "unknown" = تعذّر الفحص (إنترنت/حظر) فنحفظه دون منع. */
+async function testKey(key: string): Promise<"ok" | "invalid" | "unknown"> {
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", {
+      headers: { "x-goog-api-key": key },
+    });
+    if (response.ok) return "ok";
+    if (response.status === 400 || response.status === 401 || response.status === 403) return "invalid";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+const STEPS = [
+  { title: "افتح Google AI Studio", body: "سجّل الدخول بحساب Google الخاص بك. الخدمة مجانية." },
+  { title: "أنشئ المفتاح وانسخه", body: "اضغط «Create API key» ثم انسخ المفتاح الذي يبدأ بـ AIza." },
+  { title: "الصقه هنا واحفظ", body: "اضغط «لصق» أو الصقه يدويًا في الخانة أدناه، ثم «حفظ وتجربة المفتاح»." },
+];
+
+const CSS = `
+@keyframes fh-ring { 0% { box-shadow: 0 0 0 0 rgb(var(--mark) / .65); } 70%,100% { box-shadow: 0 0 0 16px rgb(var(--mark) / 0); } }
+@keyframes fh-key { 0%,55%,100% { transform: rotate(0); } 62% { transform: rotate(-16deg); } 70% { transform: rotate(14deg); } 78% { transform: rotate(-10deg); } 86% { transform: rotate(6deg); } }
+@keyframes fh-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+@keyframes fh-pop { 0% { transform: scale(.96); } 50% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes fh-nudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.fh-need { animation: fh-ring 2.2s ease-out infinite; }
+.fh-key-icon { animation: fh-key 3.2s ease-in-out infinite; transform-origin: 70% 30%; }
+.fh-shake { animation: fh-shake .6s ease-in-out; }
+.fh-pop { animation: fh-pop .5s ease-out; }
+.fh-nudge { animation: fh-nudge 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .fh-need, .fh-key-icon, .fh-shake, .fh-pop, .fh-nudge { animation: none !important; } }
+`;
+
 export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps) {
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState<UserAiSettings>(EMPTY_USER_AI);
-  const [draft, setDraft] = useState<UserAiSettings>(EMPTY_USER_AI);
+  const [value, setValue] = useState("");
+  const [model, setModel] = useState("");
   const [visible, setVisible] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; tone: "error" | "info" } | null>(null);
+  const [popped, setPopped] = useState(false);
+  const [shaking, setShaking] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const current = loadUserAi();
     setSaved(current);
-    setDraft(current);
-    setOpen(!current.apiKey && !serverConfigured);
+    setModel(current.model);
     onKeyChange?.(Boolean(current.apiKey));
     setLoaded(true);
-  }, [serverConfigured, onKeyChange]);
+  }, [onKeyChange]);
+
+  // الطالب حاول البدء بدون مفتاح: نصعد إلى هنا ونهز البطاقة
+  const needKey = useCallback(() => {
+    setEditing(true);
+    root.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setShaking(false);
+    window.setTimeout(() => setShaking(true), 30);
+    window.setTimeout(() => {
+      setShaking(false);
+      input.current?.focus({ preventScroll: true });
+    }, 700);
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener(NEED_KEY_EVENT, needKey);
+    return () => window.removeEventListener(NEED_KEY_EVENT, needKey);
+  }, [needKey]);
 
   if (!loaded) return null;
 
-  const hasSavedKey = Boolean(saved.apiKey);
-  const dirty =
-    draft.apiKey.trim() !== saved.apiKey ||
-    draft.provider !== saved.provider ||
-    draft.model.trim() !== saved.model;
+  const hasGeminiKey = Boolean(saved.apiKey) && saved.provider === "gemini";
+  const hasOtherKey = Boolean(saved.apiKey) && saved.provider !== "gemini";
+  const required = !serverConfigured && !hasGeminiKey;
+  const clean = value.replace(/\s+/g, "");
+  const looksValid = /^AIza[\w-]{30,}$/.test(clean);
 
-  const handleSave = () => {
-    const next: UserAiSettings = {
-      apiKey: draft.apiKey.replace(/\s+/g, ""),
-      provider: "gemini",
-      model: draft.model.trim(),
-    };
-    if (!next.apiKey) return;
+  const announce = () => window.dispatchEvent(new Event(KEY_EVENT));
+
+  const paste = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).replace(/\s+/g, "");
+      if (text) {
+        setValue(text);
+        setMessage(null);
+      } else {
+        setMessage({ text: "الحافظة فارغة. انسخ المفتاح من Google AI Studio أولًا.", tone: "error" });
+      }
+    } catch {
+      setMessage({ text: "المتصفح لم يسمح بالوصول للحافظة. الصق المفتاح يدويًا (Ctrl+V).", tone: "info" });
+      input.current?.focus();
+    }
+  };
+
+  const save = async () => {
+    if (!clean) return;
+    if (!clean.startsWith("AIza")) {
+      setMessage({ text: "مفتاح Gemini يبدأ دائمًا بـ AIza. تأكد أنك نسخت المفتاح الصحيح.", tone: "error" });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const result = await testKey(clean);
+    setBusy(false);
+    if (result === "invalid") {
+      setMessage({ text: "رفضت Google هذا المفتاح. تأكد أنك نسخته كاملًا، أو أنشئ مفتاحًا جديدًا.", tone: "error" });
+      return;
+    }
+    const next: UserAiSettings = { apiKey: clean, provider: "gemini", model: model.trim() };
     saveUserAi(next);
     setSaved(next);
-    setDraft(next);
+    setValue("");
+    setEditing(false);
+    setVisible(false);
     onKeyChange?.(true);
-    setJustSaved(true);
-    window.setTimeout(() => setJustSaved(false), 2500);
-    setOpen(false);
+    announce();
+    setPopped(true);
+    window.setTimeout(() => setPopped(false), 900);
+    if (result === "unknown") {
+      setMessage({ text: "حفظنا المفتاح، لكن تعذّر فحصه الآن. إن لم يعمل الشرح تأكد من صحته.", tone: "info" });
+    }
   };
 
-  const handleClear = () => {
+  const remove = () => {
     clearUserAi();
     setSaved(EMPTY_USER_AI);
-    setDraft(EMPTY_USER_AI);
+    setModel("");
+    setValue("");
+    setEditing(!serverConfigured);
+    setMessage(null);
     onKeyChange?.(false);
-    setOpen(!serverConfigured);
+    announce();
   };
 
-  return (
-    <div id="gemini-key" className="scroll-mt-28 rounded-2xl border-2 border-brand bg-sheet p-4 shadow-lift">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 text-start"
-        aria-expanded={open}
-      >
-        <span className="flex items-center gap-2 text-base font-medium text-amber-100">
-          <KeyRound className="h-4 w-4 text-gold-light" />
-          مفتاح Gemini
-          {hasSavedKey ? (
-            <span className="inline-flex items-center gap-1 text-sm font-normal text-emerald-300/90">
-              <CheckCircle2 className="h-3 w-3" />
-              {justSaved ? "تم الحفظ" : "مفتاحك محفوظ في متصفحك"}
-            </span>
-          ) : serverConfigured ? (
-            <span className="text-sm font-normal text-amber-100/50">(اختياري)</span>
-          ) : (
-            <span className="text-sm font-normal text-amber-100/60">مطلوب لتشغيل الشرح</span>
-          )}
-        </span>
-        <span className="text-sm text-amber-100/50">{open ? "إخفاء" : "تعديل"}</span>
-      </button>
+  /* ------------------------- المفتاح جاهز: شريط مختصر ------------------------- */
+  if ((hasGeminiKey || serverConfigured) && !editing) {
+    return (
+      <section ref={root} id="gemini-key" aria-label="مفتاح Gemini" className="scroll-mt-28">
+        <style>{CSS}</style>
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tick/40 bg-sheet px-4 py-3 ${popped ? "fh-pop" : ""}`}
+        >
+          <p className="flex items-center gap-2 text-[14.5px] text-white">
+            <CheckCircle2 className="h-5 w-5 text-tick" aria-hidden="true" />
+            {hasGeminiKey ? "مفتاح Gemini مفعّل. تقدر تبدأ المذاكرة." : "الموقع جاهز للاستخدام. مفتاح Gemini الخاص بك اختياري."}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setEditing(true)} className={buttonStyles("secondary", "sm")}>
+              {hasGeminiKey ? "تغيير المفتاح" : "استخدام مفتاحي"}
+            </button>
+            {hasGeminiKey ? (
+              <button type="button" onClick={remove} className={buttonStyles("ghost", "sm")}>
+                <Trash2 className="h-3.5 w-3.5" />
+                حذف
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {message ? <p role="status" className="mt-2 text-[13.5px] text-slate-400">{message.text}</p> : null}
+      </section>
+    );
+  }
 
-      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
-        className="focus-ring mt-3 flex items-center justify-center gap-2 rounded-xl bg-marker px-4 py-3 text-base font-bold text-[#111B34] transition hover:scale-[1.02]">
-        احصل على مفتاحك المجاني من Gemini
-        <ExternalLink className="h-4 w-4" />
+  /* ------------------------- لا يوجد مفتاح: بطاقة تلفت الانتباه ------------------------- */
+  return (
+    <section
+      ref={root}
+      id="gemini-key"
+      aria-labelledby="gemini-key-title"
+      className={`scroll-mt-28 rounded-2xl border-2 bg-sheet p-5 sm:p-6 ${
+        required ? "border-marker fh-need" : "border-white/15"
+      } ${shaking ? "fh-shake" : ""}`}
+    >
+      <style>{CSS}</style>
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-marker text-[#111B34]">
+            <KeyRound className={`h-5 w-5 ${required ? "fh-key-icon" : ""}`} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="gemini-key-title" className="font-display text-[1.45rem] font-bold leading-snug text-white">
+              {required ? "فعّل الموقع بمفتاح Gemini المجاني" : "استخدم مفتاح Gemini الخاص بك"}
+            </h2>
+            <p className="mt-1 max-w-xl text-[14.5px] leading-7 text-slate-400">
+              {required
+                ? "الشرح والترجمة والامتحان تعمل بالذكاء الاصطناعي من Google، وتحتاج مفتاحًا مجانيًا تحصل عليه في دقيقتين."
+                : "الموقع يعمل بدونه، لكن مفتاحك يمنحك حدًا خاصًا بك."}
+            </p>
+          </div>
+        </div>
+        {required ? (
+          <span className="rounded-full border border-pen/40 bg-pen/10 px-3 py-1 text-[13px] font-medium text-pen-dark">
+            مطلوب قبل البدء
+          </span>
+        ) : null}
+      </div>
+
+      {hasOtherKey ? (
+        <p role="alert" className="mt-4 rounded-lg border border-pen/30 bg-pen/[0.06] px-3 py-2 text-[13.5px] leading-6 text-pen-dark">
+          المفتاح المحفوظ عندك من مزوّد آخر ولم يعد مدعومًا. أدخل مفتاح Gemini بدلًا منه.
+        </p>
+      ) : null}
+
+      <ol className="mt-5 grid gap-3 md:grid-cols-3">
+        {STEPS.map((step, index) => (
+          <li key={step.title} className="flex gap-3 rounded-xl border border-white/10 bg-paper/60 p-3.5">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-bold text-sheet">
+              {index + 1}
+            </span>
+            <div>
+              <p className="text-[14.5px] font-semibold text-white">{step.title}</p>
+              <p className="mt-0.5 text-[13.5px] leading-6 text-slate-400">{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <a
+        href={STUDIO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${buttonStyles("gold", "md", "mt-4 w-full sm:w-auto")} ${required ? "fh-nudge" : ""}`}
+      >
+        افتح Google AI Studio واحصل على المفتاح
+        <ExternalLink className="h-4 w-4" aria-hidden="true" />
       </a>
 
-      {open ? (
-        <div className="mt-3 space-y-3">
-          <p className="text-sm leading-5 text-amber-100/55">
-            أدخل مفتاح الذكاء الاصطناعي الخاص بك. يُحفظ داخل متصفحك فقط ويُرسل مع كل طلب
-            مباشرة إلى المزوّد، ولا نخزّنه على خوادمنا.
-          </p>
-
-          <div className="relative">
+      <div className="mt-5">
+        <label htmlFor="gemini-key-input" className="mb-1.5 block text-[14px] font-medium text-white">
+          الصق المفتاح هنا
+        </label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
             <input
+              ref={input}
+              id="gemini-key-input"
               dir="ltr"
               type={visible ? "text" : "password"}
-              value={draft.apiKey}
-              onChange={(e) => setDraft((d) => ({ ...d, apiKey: e.target.value }))}
-              placeholder={draft.provider === "gemini" ? "AIza…" : "sk-…"}
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setMessage(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void save();
+              }}
+              placeholder="AIza…"
               autoComplete="off"
               spellCheck={false}
-              aria-label="مفتاح Gemini"
-              className="w-full rounded-lg border border-white/10 bg-sheet py-2 pe-9 ps-3 font-mono text-base text-slate-200 outline-none placeholder:text-slate-600 focus:border-gold/50"
+              className="focus-ring w-full rounded-lg border border-white/20 bg-sheet py-2.5 pe-10 ps-3 font-mono text-[15px] text-white placeholder:text-slate-600"
             />
             <button
               type="button"
               onClick={() => setVisible((v) => !v)}
               aria-label={visible ? "إخفاء المفتاح" : "إظهار المفتاح"}
-              className="absolute end-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+              className="focus-ring absolute end-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:text-white"
             >
-              {visible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
+          <button type="button" onClick={() => void paste()} className={buttonStyles("secondary", "md")}>
+            <ClipboardPaste className="h-4 w-4" aria-hidden="true" />
+            لصق
+          </button>
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={!clean || busy}
+            className={buttonStyles("primary", "md")}
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            {busy ? "نتحقق من المفتاح…" : "حفظ وتجربة المفتاح"}
+          </button>
+        </div>
 
+        <p aria-live="polite" className="mt-2 min-h-[1.5rem] text-[13.5px] leading-6">
+          {message ? (
+            <span className={message.tone === "error" ? "text-pen-dark" : "text-slate-400"}>{message.text}</span>
+          ) : clean && !looksValid ? (
+            <span className="text-slate-500">المفتاح الصحيح يبدأ بـ AIza ويتكون من نحو 39 حرفًا.</span>
+          ) : null}
+        </p>
+
+        <details className="mt-1 text-[13.5px] text-slate-400">
+          <summary className="focus-ring inline-block cursor-pointer rounded px-1 hover:text-white">خيارات متقدمة</summary>
           <input
             dir="ltr"
             type="text"
-            value={draft.model}
-            onChange={(e) => setDraft((d) => ({ ...d, model: e.target.value }))}
-            placeholder={
-              draft.provider === "gemini"
-                ? "الموديل (اختياري) — مثال: gemini-2.5-flash"
-                : "الموديل (اختياري) — مثال: gpt-4o-mini"
-            }
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            placeholder="اسم الموديل (اختياري) مثل gemini-2.5-flash"
             autoComplete="off"
             spellCheck={false}
             aria-label="اسم الموديل"
-            className="w-full rounded-lg border border-white/10 bg-sheet px-3 py-2 font-mono text-base text-slate-200 outline-none placeholder:text-slate-600 focus:border-gold/50"
+            className="focus-ring mt-2 w-full max-w-md rounded-lg border border-white/20 bg-sheet px-3 py-2 font-mono text-[14px] text-white placeholder:text-slate-600"
           />
+        </details>
+      </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <div className="flex gap-2">
-              {hasSavedKey ? (
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-400 hover:border-red-400/40 hover:text-red-300"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  حذف
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={!draft.apiKey.trim() || (hasSavedKey && !dirty)}
-                className="rounded-lg bg-gold/90 px-3 py-1.5 text-sm font-semibold text-black transition hover:bg-gold disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                حفظ المفتاح
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-white/20 pt-3">
+        <p className="text-[13px] leading-6 text-slate-500">
+          يُحفظ المفتاح في متصفحك فقط، ولا يصل إلى خوادمنا ولا نراه.
+        </p>
+        {editing && (hasGeminiKey || serverConfigured) ? (
+          <button type="button" onClick={() => { setEditing(false); setValue(""); setMessage(null); }} className={buttonStyles("ghost", "sm")}>
+            إلغاء
+          </button>
+        ) : null}
+      </div>
+    </section>
   );
 }

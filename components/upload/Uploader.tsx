@@ -29,9 +29,10 @@ import { GENERATION_STEPS, getStudyMode } from "@/lib/modes";
 import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
 
 /** الطلاب يدخلون بمفتاح الاشتراك فقط؛ مفتاح الذكاء الاصطناعي يبقى عند صاحب الموقع. */
-const SHOW_OWN_KEY_PANEL = true;
+const SHOW_OWN_KEY_PANEL = false; // اللوحة صارت في أعلى الصفحة (ApiKeyPanel في page.tsx)
 import { loadUserAi } from "@/lib/userKey";
-import { extractPdfText, PdfExtractionError } from "@/lib/pdf";
+import { PdfExtractionError } from "@/lib/pdf";
+import { ACCEPT_ATTR, extractAnyFile, fileKind } from "@/lib/extract";
 import { buildDocumentText, detectLanguage, meaningfulLength } from "@/lib/text";
 import { createInitialPageExplanations } from "@/lib/pages";
 import type {
@@ -55,11 +56,8 @@ interface UploaderProps {
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const CLIENT_DOCUMENT_LIMIT = 300_000;
 
-function isPdfFile(file: File): boolean {
-  return (
-    file.name.toLowerCase().endsWith(".pdf") ||
-    file.type === "application/pdf"
-  );
+function isSupportedFile(file: File): boolean {
+  return fileKind(file) !== null;
 }
 
 function errorMessage(error: unknown): string {
@@ -90,8 +88,15 @@ export function Uploader({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dragCounter = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const [hasUserKey, setHasUserKey] = useState(false);
+  useEffect(() => {
+    const sync = () => setHasUserKey(Boolean(loadUserAi().apiKey));
+    sync();
+    window.addEventListener("fahimni:key-changed", sync);
+    return () => window.removeEventListener("fahimni:key-changed", sync);
+  }, []);
   const apiConfigured = (providerStatus ? providerStatus.configured : true) || hasUserKey;
   const providerLabel =
     providerStatus?.provider === "gemini" ? "Gemini" : "OpenAI-compatible";
@@ -130,6 +135,7 @@ export function Uploader({
   }, [phase]);
 
   const reset = () => {
+    abortRef.current?.abort();
     setPhase("idle");
     setFile(null);
     setPages([]);
@@ -151,17 +157,17 @@ export function Uploader({
     setError(null);
     setWarning(null);
 
-    if (!isPdfFile(selectedFile)) {
+    if (!isSupportedFile(selectedFile)) {
       setFile(null);
       setPhase("idle");
-      setError("الملف المختار ليس PDF. ارفع ملف محاضرة بصيغة .pdf فقط.");
+      setError("صيغة الملف غير مدعومة. ارفع PDF أو صورة أو Word (docx) أو PowerPoint (pptx) أو ملف نصي.");
       return;
     }
 
     if (selectedFile.size === 0) {
       setFile(null);
       setPhase("idle");
-      setError("الملف فارغ. اختر ملف PDF يحتوي على محتوى.");
+      setError("الملف فارغ. اختر ملفًا يحتوي على محتوى.");
       return;
     }
 
@@ -180,10 +186,17 @@ export function Uploader({
     setProgressLabel("نفتح الملف ونقرأ بنيته…");
 
     try {
-      const result = await extractPdfText(selectedFile, (update) => {
-        setProgress(update.percent);
-        setProgressLabel(update.label);
-      });
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const result = await extractAnyFile(
+        selectedFile,
+        (update) => {
+          setProgress(update.percent);
+          setProgressLabel(update.label);
+        },
+        controller.signal,
+      );
 
       setPages(result.pages);
       setPageCount(result.pageCount);
@@ -195,6 +208,7 @@ export function Uploader({
       setProgressLabel("تم استخراج المحاضرة بنجاح");
       setPhase("ready");
     } catch (extractionError) {
+      if (extractionError instanceof DOMException && extractionError.name === "AbortError") return;
       setFile(null);
       setPages([]);
       setPageCount(0);
@@ -202,6 +216,20 @@ export function Uploader({
       setError(errorMessage(extractionError));
     }
   };
+
+  // يفتح ملفًا من مكتبة المواد داخل المساعد (حدث من Materials)
+  const startRef = useRef(startExtraction);
+  startRef.current = startExtraction;
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const opened = (event as CustomEvent<{ file?: File }>).detail?.file;
+      if (!opened) return;
+      void startRef.current(opened);
+      document.getElementById("uploader")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    window.addEventListener("fahimni:open-file", onOpen);
+    return () => window.removeEventListener("fahimni:open-file", onOpen);
+  }, []);
 
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -267,9 +295,8 @@ export function Uploader({
     }
 
     if (providerStatus && !providerStatus.configured && !loadUserAi().apiKey) {
-      setError(
-        "أدخل مفتاح API الخاص بك في خانة «مفتاح API» أسفل الصفحة أولاً، ثم أعد المحاولة.",
-      );
+      setError("أدخل مفتاح Gemini في أعلى الصفحة أولًا، ثم اضغط «ابدأ» من جديد.");
+      window.dispatchEvent(new Event("fahimni:need-key"));
       return;
     }
 
@@ -383,7 +410,7 @@ export function Uploader({
                 <input
                   ref={inputRef}
                   type="file"
-                  accept=".pdf,application/pdf"
+                  accept={ACCEPT_ATTR}
                   className="sr-only"
                   onChange={handleInputChange}
                   tabIndex={-1}
@@ -398,7 +425,7 @@ export function Uploader({
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
-                  aria-label="رفع محاضرة PDF: اسحب الملف هنا أو اضغط للاختيار"
+                  aria-label="رفع محاضرة: اسحب الملف هنا أو اضغط للاختيار"
                   className={cn(
                     "focus-ring group relative flex min-h-[252px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed p-6 text-center transition-all duration-300",
                     dragActive
@@ -438,7 +465,7 @@ export function Uploader({
                   </p>
 
                   <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-                    {["PDF فقط", "حتى 50 MB", "أي لغة"].map((chip) => (
+                    {["PDF · صور · Word · PowerPoint", "الممسوح ضوئيًا (OCR)", "حتى 50 MB"].map((chip) => (
                       <span
                         key={chip}
                         className="inline-flex h-6 items-center rounded-md border border-white/[0.07] bg-white/[0.025] px-2 text-[10px] text-slate-500"
@@ -449,8 +476,7 @@ export function Uploader({
                   </div>
 
                   <p className="mt-4 max-w-[19rem] text-[10px] leading-5 text-slate-600">
-                    الملفات الممسوحة ضوئيًا كصور لا تُدعم. استخدم PDF نصيًا قابلًا
-                    للتحديد.
+                    الملفات الممسوحة ضوئيًا والصور تُقرأ بالتعرف الضوئي (OCR)، وقد يستغرق ذلك وقتًا أطول.
                   </p>
                 </div>
               </motion.div>

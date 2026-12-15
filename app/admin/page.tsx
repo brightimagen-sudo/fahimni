@@ -356,12 +356,13 @@ export default function AdminPage() {
           {tab === "keys" ? <button type="button" onClick={exportCsv} className={buttonStyles("ghost", "sm", "mr-auto")}>تصدير Excel (CSV)</button> : null}
         </nav>
         {tab === "books" ? <BooksAdmin /> : (<>
-        <section className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <section className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {[
             { label: "كل المفاتيح", value: stats.total },
             { label: "فعّال", value: stats.active + stats.soon },
             { label: "ينتهي خلال 3 أيام", value: stats.soon },
             { label: "منتهي أو موقوف", value: stats.expired + stats.disabled },
+            { label: "وصلوا حد اليوم", value: keys.filter((k) => (k.key_usage?.[0]?.ai_calls ?? 0) >= k.daily_ai_limit).length },
           ].map((item) => (
             <div key={item.label} className="rounded-xl border border-white/10 bg-sheet p-3.5">
               <p className="text-[12.5px] text-slate-400">{item.label}</p>
@@ -458,6 +459,7 @@ export default function AdminPage() {
             const status = statusOf(key);
             const devices = key.key_devices ?? [];
             const aiToday = key.key_usage?.[0]?.ai_calls ?? 0;
+            const aiLeft = Math.max(0, key.daily_ai_limit - aiToday);
             const isWorking = working === key.id;
             return (
               <article key={key.id} className="rounded-xl border border-white/10 bg-sheet p-4">
@@ -500,6 +502,17 @@ export default function AdminPage() {
                     <dd className="inline text-slate-200">
                       {aiToday} / {key.daily_ai_limit}
                     </dd>
+                    <span
+                      className={`ms-1.5 rounded-full border px-2 py-0.5 text-[12px] ${
+                        aiLeft === 0
+                          ? "border-rose-400/30 bg-rose-500/10 text-rose-500"
+                          : aiLeft <= key.daily_ai_limit * 0.1
+                            ? "border-amber-500/40 bg-amber-500/10 text-amber-600"
+                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
+                      }`}
+                    >
+                      {aiLeft === 0 ? "انتهى حد اليوم" : `المتبقي ${aiLeft}`}
+                    </span>
                   </div>
                 </dl>
                 {key.note ? <p className="mt-2 text-[13px] text-slate-400">ملاحظة: {key.note}</p> : null}
@@ -523,6 +536,17 @@ export default function AdminPage() {
                     <MessageCircle className="h-3.5 w-3.5" />
                     واتساب
                   </a>
+                  <button
+                    type="button"
+                    disabled={isWorking}
+                    onClick={() => {
+                      const value = window.prompt(`الحد اليومي لـ ${key.student_name} (بين 10 و5000)`, String(key.daily_ai_limit));
+                      if (value !== null) void run(key.id, { action: "update", id: key.id, daily_ai_limit: Number(value) });
+                    }}
+                    className={buttonStyles("secondary", "sm")}
+                  >
+                    تعديل الحد اليومي
+                  </button>
                   <button
                     type="button"
                     disabled={isWorking || devices.length === 0}
