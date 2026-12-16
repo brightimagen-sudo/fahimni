@@ -55,9 +55,15 @@ export function readUserAi(request: Request): UserAiOverride | null {
   }
   const providerHeader = (request.headers.get("x-user-provider") ?? "").toLowerCase();
   const provider =
-    providerHeader === "gemini" || providerHeader === "openai"
-      ? providerHeader
-      : undefined;
+    providerHeader === "gemini"
+      ? "gemini"
+      : providerHeader === "experiential" ||
+          providerHeader === "experientiallabs" ||
+          providerHeader === "experiential-labs"
+        ? "experiential"
+        : providerHeader === "openai"
+          ? "openai"
+          : undefined;
   const modelHeader = (request.headers.get("x-user-model") ?? "").trim();
   const model = /^[\w./:-]{1,120}$/.test(modelHeader) ? modelHeader : undefined;
   return { apiKey, provider, model };

@@ -1,6 +1,6 @@
-import type { ProviderStatus } from "@/lib/types";
+import type { AiProviderId, ProviderStatus } from "@/lib/types";
 
-type ProviderId = "gemini" | "openai";
+type ProviderId = AiProviderId;
 
 export class AiError extends Error {
   status: number;
@@ -29,6 +29,8 @@ interface ResolvedConfig {
 const GEMINI_DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const OPENAI_DEFAULT_BASE = "https://api.openai.com/v1";
 const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
+const EXPERIENTIAL_BASE = "https://api.experientiallabs.ai/v1";
+const EXPERIENTIAL_DEFAULT_MODEL = "deepseek-v4.1-flash-1017";
 const REQUEST_TIMEOUT_MS = 85_000;
 const GEMINI_FALLBACK_MODELS = [
   "gemini-3.1-flash-lite-preview",
@@ -67,6 +69,9 @@ function detectProvider(): ProviderId {
   if (["gemini", "google", "google-ai", "google-gemini"].includes(explicit)) {
     return "gemini";
   }
+  if (["experiential", "experientiallabs", "experiential-labs"].includes(explicit)) {
+    return "experiential";
+  }
   if (
     ["openai", "openrouter", "openai-compatible", "compatible", "groq", "custom"].includes(
       explicit,
@@ -77,6 +82,7 @@ function detectProvider(): ProviderId {
 
   const base = rawBaseUrl().toLowerCase();
   if (base.includes("generativelanguage.googleapis.com")) return "gemini";
+  if (base.includes("experientiallabs")) return "experiential";
   if (base) return "openai";
 
   const model = rawModel().toLowerCase();
@@ -101,6 +107,7 @@ function resolveBaseUrl(provider: ProviderId): string {
     return explicit.replace(/\/chat\/completions$/i, "");
   }
   if (provider === "gemini") return GEMINI_DEFAULT_BASE;
+  if (provider === "experiential") return EXPERIENTIAL_BASE;
   return looksOpenRouterOnly() ? OPENROUTER_BASE : OPENAI_DEFAULT_BASE;
 }
 
@@ -108,6 +115,7 @@ function resolveModel(provider: ProviderId): string {
   const model = rawModel();
   if (model) return model;
   if (provider === "gemini") return "gemini-3.1-flash-lite";
+  if (provider === "experiential") return EXPERIENTIAL_DEFAULT_MODEL;
   return looksOpenRouterOnly() ? "openai/gpt-4o-mini" : "gpt-4o-mini";
 }
 
@@ -142,16 +150,20 @@ function configFromUser(user: UserAiOverride): ResolvedConfig {
   const baseUrl =
     provider === "gemini"
       ? GEMINI_DEFAULT_BASE
-      : openRouter
-        ? OPENROUTER_BASE
-        : OPENAI_DEFAULT_BASE;
+      : provider === "experiential"
+        ? EXPERIENTIAL_BASE
+        : openRouter
+          ? OPENROUTER_BASE
+          : OPENAI_DEFAULT_BASE;
   const model =
     user.model ||
     (provider === "gemini"
       ? "gemini-3.1-flash-lite"
-      : openRouter
-        ? "openai/gpt-4o-mini"
-        : "gpt-4o-mini");
+      : provider === "experiential"
+        ? EXPERIENTIAL_DEFAULT_MODEL
+        : openRouter
+          ? "openai/gpt-4o-mini"
+          : "gpt-4o-mini");
   return { provider, apiKey: key, baseUrl, model };
 }
 
@@ -258,7 +270,7 @@ function mapProviderError(
     detail.includes("incorrect api key")
   ) {
     return new AiError(
-      "مفتاح API غير صالح أو لا يملك صلاحية لهذا الموديل. تأكد أنك نسخته كاملاً من Google AI Studio (يبدأ عادةً بـ AIza) وأن المزوّد المختار صحيح، ثم أعد إدخاله.",
+      "مفتاح API غير صالح أو لا يملك صلاحية لهذا الموديل. تأكد أنك نسخته كاملًا من المزوّد المختار (Google AI Studio أو Experiential Labs) وأن المزوّد صحيح، ثم أعد إدخاله.",
       { code: "INVALID_API_KEY", status: 401 },
     );
   }

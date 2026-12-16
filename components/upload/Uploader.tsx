@@ -94,7 +94,11 @@ export function Uploader({
   }, []);
   const apiConfigured = (providerStatus ? providerStatus.configured : true) || hasUserKey;
   const providerLabel =
-    providerStatus?.provider === "gemini" ? "Gemini" : "OpenAI-compatible";
+    providerStatus?.provider === "gemini"
+      ? "Gemini"
+      : providerStatus?.provider === "experiential"
+        ? "Experiential Labs"
+        : "OpenAI-compatible";
 
   const parsedFrom = Number.parseInt(from, 10);
   const parsedTo = Number.parseInt(to, 10);
@@ -290,7 +294,7 @@ export function Uploader({
     }
 
     if (providerStatus && !providerStatus.configured && !loadUserAi().apiKey) {
-      setError("أدخل مفتاح Gemini في أعلى الصفحة أولًا، ثم اضغط «ابدأ» من جديد.");
+      setError("أدخل مفتاح Gemini أو Experiential Labs في أعلى الصفحة أولًا، ثم اضغط «ابدأ» من جديد.");
       window.dispatchEvent(new Event("fahimni:need-key"));
       return;
     }

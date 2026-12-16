@@ -44,9 +44,11 @@ export interface ChatMessage {
   content: string;
 }
 
+export type AiProviderId = "gemini" | "openai" | "experiential";
+
 export interface ProviderStatus {
   configured: boolean;
-  provider: "gemini" | "openai";
+  provider: AiProviderId;
   model: string;
 }
 
@@ -79,7 +81,7 @@ export interface ExamQuestion {
 
 export interface ExplainSuccessResponse {
   text: string;
-  meta: { provider: "gemini" | "openai"; model: string };
+  meta: { provider: AiProviderId; model: string };
 }
 
 export interface ApiErrorResponse {

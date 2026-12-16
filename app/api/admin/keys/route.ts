@@ -51,6 +51,8 @@ export async function POST(request: Request) {
       if (!name) bad("اكتب اسم الطالب.");
       const days = Number(body.days);
       if (!ALLOWED_DAYS.includes(days)) bad("مدة غير مسموحة.");
+      const maxDevices = body.max_devices === undefined ? 3 : Number(body.max_devices);
+      if (!Number.isInteger(maxDevices) || maxDevices < 1 || maxDevices > 10) bad("عدد الأجهزة بين 1 و10.");
       const expiresAt = new Date(Date.now() + days * DAY_MS).toISOString();
       for (let attempt = 0; attempt < 5; attempt += 1) {
         try {
@@ -63,9 +65,10 @@ export async function POST(request: Request) {
               phone: text(body.phone, 30) || null,
               note: text(body.note, 200) || null,
               expires_at: expiresAt,
+              max_devices: maxDevices,
             },
           });
-          return NextResponse.json({ ok: true, key: rows?.[0] ?? null, days });
+          return NextResponse.json({ ok: true, key: rows?.[0] ?? null, days, max_devices: maxDevices });
         } catch (error) {
           if (!(error instanceof AiError && error.code === "DB_CONFLICT")) throw error;
         }

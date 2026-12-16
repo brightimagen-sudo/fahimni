@@ -136,6 +136,7 @@ export default function AdminPage() {
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [days, setDays] = useState(30);
+  const [maxDevices, setMaxDevices] = useState(3);
   const [created, setCreated] = useState<KeyRow | null>(null);
 
   const [query, setQuery] = useState("");
@@ -226,7 +227,7 @@ export default function AdminPage() {
     }
     setBusy(true);
     setError(null);
-    const { status, data } = await call("POST", { action: "create", name, phone, note, days });
+    const { status, data } = await call("POST", { action: "create", name, phone, note, days, max_devices: maxDevices });
     setBusy(false);
     if (status === 401) {
       setPhase("login");
@@ -376,7 +377,7 @@ export default function AdminPage() {
             <Plus className="h-4 w-4 text-brand" />
             مفتاح جديد
           </h2>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
             <input className={inputStyles} placeholder="اسم الطالب" value={name} onChange={(event) => setName(event.target.value)} />
             <input
               className={inputStyles}
@@ -386,10 +387,22 @@ export default function AdminPage() {
               dir="ltr"
               inputMode="tel"
             />
-            <select className={inputStyles} value={days} onChange={(event) => setDays(Number(event.target.value))}>
+            <select className={inputStyles} value={days} onChange={(event) => setDays(Number(event.target.value))} aria-label="مدة الاشتراك">
               {DURATIONS.map((item) => (
                 <option key={item.days} value={item.days}>
                   {item.label}
+                </option>
+              ))}
+            </select>
+            <select
+              className={inputStyles}
+              value={maxDevices}
+              onChange={(event) => setMaxDevices(Number(event.target.value))}
+              aria-label="عدد الأجهزة المسموحة"
+            >
+              {[1, 2, 3, 4, 5].map((count) => (
+                <option key={count} value={count}>
+                  {count === 1 ? "جهاز واحد" : `${count} أجهزة`}
                 </option>
               ))}
             </select>
@@ -546,6 +559,17 @@ export default function AdminPage() {
                     className={buttonStyles("secondary", "sm")}
                   >
                     تعديل الحد اليومي
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isWorking}
+                    onClick={() => {
+                      const value = window.prompt(`عدد الأجهزة المسموحة لـ ${key.student_name} (من 1 إلى 10)`, String(key.max_devices));
+                      if (value !== null) void run(key.id, { action: "update", id: key.id, max_devices: Number(value) });
+                    }}
+                    className={buttonStyles("secondary", "sm")}
+                  >
+                    تعديل الأجهزة
                   </button>
                   <button
                     type="button"

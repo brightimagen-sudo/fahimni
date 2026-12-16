@@ -82,6 +82,17 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
     setLoaded(true);
   }, [onKeyChange]);
 
+  // مزامنة الحالة لما يحفظ الطالب مفتاحًا من البطاقة الثانية (Experiential Labs)
+  useEffect(() => {
+    const sync = () => {
+      const current = loadUserAi();
+      setSaved(current);
+      if (!editing) setModel(current.model);
+    };
+    window.addEventListener(KEY_EVENT, sync);
+    return () => window.removeEventListener(KEY_EVENT, sync);
+  }, [editing]);
+
   // الطالب حاول البدء بدون مفتاح: نصعد إلى هنا ونهز البطاقة
   const needKey = useCallback(() => {
     setEditing(true);
@@ -103,7 +114,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
 
   const hasGeminiKey = Boolean(saved.apiKey) && saved.provider === "gemini";
   const hasOtherKey = Boolean(saved.apiKey) && saved.provider !== "gemini";
-  const required = !serverConfigured && !hasGeminiKey;
+  const required = !serverConfigured && !hasGeminiKey && !hasOtherKey;
   const clean = value.replace(/\s+/g, "");
   const looksValid = /^[\w.-]{20,}$/.test(clean);
 
@@ -174,11 +185,15 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
         >
           <p className="flex items-center gap-2 text-[14.5px] text-white">
             <CheckCircle2 className="h-5 w-5 text-tick" aria-hidden="true" />
-            {hasGeminiKey ? "مفتاح Gemini مفعّل. تقدر تبدأ المذاكرة." : "الموقع جاهز للاستخدام. مفتاح Gemini الخاص بك اختياري."}
+            {hasGeminiKey
+              ? "مفتاح Gemini مفعّل. تقدر تبدأ المذاكرة."
+              : hasOtherKey
+                ? "تستخدم الآن مفتاح Experiential Labs. مفتاح Gemini اختياري."
+                : "الموقع جاهز للاستخدام. مفتاح Gemini الخاص بك اختياري."}
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setEditing(true)} className={buttonStyles("secondary", "sm")}>
-              {hasGeminiKey ? "تغيير المفتاح" : "استخدام مفتاحي"}
+              {hasGeminiKey ? "تغيير المفتاح" : hasOtherKey ? "استخدام مفتاح Gemini" : "استخدام مفتاحي"}
             </button>
             {hasGeminiKey ? (
               <button type="button" onClick={remove} className={buttonStyles("ghost", "sm")}>
@@ -229,8 +244,8 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
       </div>
 
       {hasOtherKey ? (
-        <p role="alert" className="mt-4 rounded-lg border border-pen/30 bg-pen/[0.06] px-3 py-2 text-[13.5px] leading-6 text-pen-dark">
-          المفتاح المحفوظ عندك من مزوّد آخر ولم يعد مدعومًا. أدخل مفتاح Gemini بدلًا منه.
+        <p className="mt-4 rounded-lg border border-brand/25 bg-brand/[0.05] px-3 py-2 text-[13.5px] leading-6 text-slate-300">
+          عندك مفتاح محفوظ من Experiential Labs وهو المستخدم حاليًا. لو حفظت مفتاح Gemini هنا راح يستبدله.
         </p>
       ) : null}
 

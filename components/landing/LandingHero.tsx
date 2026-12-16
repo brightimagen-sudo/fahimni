@@ -2,6 +2,7 @@
 
 import { Uploader } from "@/components/upload/Uploader";
 import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
+import { ExperientialKeyPanel } from "@/components/upload/ExperientialKeyPanel";
 import type { ProviderStatus, StudySession } from "@/lib/types";
 
 interface LandingHeroProps {
@@ -33,8 +34,9 @@ export function LandingHero({ providerStatus, checkingProvider, onComplete }: La
           />
         </div>
 
-        <div className="mt-4">
+        <div className="mt-4 grid gap-4">
           <ApiKeyPanel serverConfigured={Boolean(providerStatus?.configured)} />
+          <ExperientialKeyPanel />
         </div>
       </div>
     </section>

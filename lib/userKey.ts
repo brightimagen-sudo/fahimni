@@ -2,7 +2,7 @@
  * Bring-your-own-key storage. The key lives only in this browser's
  * localStorage and is sent to our API routes in request headers per call.
  */
-export type UserProvider = "gemini" | "openai";
+export type UserProvider = "gemini" | "experiential" | "openai";
 
 export interface UserAiSettings {
   apiKey: string;
@@ -18,6 +18,14 @@ export const EMPTY_USER_AI: UserAiSettings = {
   model: "",
 };
 
+function normalizeProvider(value: unknown): UserProvider {
+  if (value === "openai") return "openai";
+  if (value === "experiential" || value === "experientiallabs" || value === "experiential-labs") {
+    return "experiential";
+  }
+  return "gemini";
+}
+
 export function loadUserAi(): UserAiSettings {
   if (typeof window === "undefined") return EMPTY_USER_AI;
   try {
@@ -26,7 +34,7 @@ export function loadUserAi(): UserAiSettings {
     const parsed = JSON.parse(raw) as Partial<UserAiSettings>;
     return {
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "",
-      provider: parsed.provider === "openai" ? "openai" : "gemini",
+      provider: normalizeProvider(parsed.provider),
       model: typeof parsed.model === "string" ? parsed.model.trim() : "",
     };
   } catch {
@@ -62,6 +70,37 @@ export function clearUserAi(): void {
 /* ------------------------------------------------------------------ */
 const ACCESS_STORAGE = "fahimni:access-code";
 const DEVICE_STORAGE = "fahimni:device-id";
+const DEVICE_COOKIE = "fahimni_device_id";
+const DEVICE_MAX_AGE = 400 * 24 * 60 * 60;
+
+function validDeviceId(value: string | null | undefined): string {
+  const clean = (value ?? "").trim();
+  return clean.length >= 8 && clean.length <= 80 ? clean : "";
+}
+
+function readDeviceCookie(): string {
+  try {
+    for (const part of document.cookie.split(";")) {
+      const index = part.indexOf("=");
+      if (index < 0) continue;
+      if (part.slice(0, index).trim() === DEVICE_COOKIE) {
+        return validDeviceId(decodeURIComponent(part.slice(index + 1).trim()));
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return "";
+}
+
+function writeDeviceCookie(id: string): void {
+  try {
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${DEVICE_COOKIE}=${encodeURIComponent(id)}; Max-Age=${DEVICE_MAX_AGE}; Path=/; SameSite=Lax${secure}`;
+  } catch {
+    /* ignore */
+  }
+}
 
 export function loadAccessCode(): string {
   if (typeof window === "undefined") return "";
@@ -92,16 +131,24 @@ export function clearAccessCode(): void {
 export function getDeviceId(): string {
   if (typeof window === "undefined") return "";
   try {
-    const existing = window.localStorage.getItem(DEVICE_STORAGE);
-    if (existing && existing.length >= 8) return existing;
+    const stored = validDeviceId(window.localStorage.getItem(DEVICE_STORAGE));
+    const cookie = readDeviceCookie();
+    // نقرأ من localStorage أولًا ثم الكوكيز؛ لو ضاع أحد المخزنين نستعيده من الثاني بدل إنشاء جهاز جديد.
+    const existing = stored || cookie;
+    if (existing) {
+      if (!stored) window.localStorage.setItem(DEVICE_STORAGE, existing);
+      if (!cookie) writeDeviceCookie(existing);
+      return existing;
+    }
     const fresh =
       typeof window.crypto?.randomUUID === "function"
         ? window.crypto.randomUUID()
         : `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
     window.localStorage.setItem(DEVICE_STORAGE, fresh);
+    writeDeviceCookie(fresh);
     return fresh;
   } catch {
-    return `tmp${Math.random().toString(36).slice(2, 14)}`;
+    return readDeviceCookie() || `tmp${Math.random().toString(36).slice(2, 14)}`;
   }
 }
 
