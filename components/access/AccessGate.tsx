@@ -106,7 +106,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
       <>
         {children}
         <div
-          className={`no-print fixed bottom-3 left-3 z-50 flex items-center gap-2 rounded-full border bg-sheet/95 px-3 py-1.5 text-[12px] shadow-md backdrop-blur ${
+          className={`no-print fixed bottom-20 left-3 z-50 flex items-center gap-2 rounded-full md:bottom-3 border bg-sheet/95 px-3 py-1.5 text-[12px] shadow-md backdrop-blur ${
             low ? "border-pen text-pen-dark" : "border-white/15 text-slate-400"
           }`}
         >
@@ -200,7 +200,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
         <div className="mt-5 rounded-xl border border-white/10 bg-sheet/70 p-5 text-center">
           <p className="text-[14px] font-medium text-white">ما عندك مفتاح؟</p>
-          <p className="mt-2 text-sm font-semibold text-pen-dark">🔥 عرض خاص لفترة محدودة</p>
+          <p className="mt-2 text-sm font-semibold text-pen-dark">عرض لفترة محدودة</p>
           <p className="mt-1 text-white">
             <s className="text-slate-400 decoration-pen decoration-2"><span className="sr-only">بدل </span>{SITE_CONFIG.oldPriceText}</s>{" "}
             <strong className="hl text-2xl">{SITE_CONFIG.priceText}</strong>

@@ -18,7 +18,6 @@ import {
   Loader2,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   UploadCloud,
   X,
 } from "lucide-react";
@@ -26,10 +25,6 @@ import { StudyModePicker } from "@/components/upload/StudyModePicker";
 import { PageRangePicker } from "@/components/upload/PageRangePicker";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { GENERATION_STEPS, getStudyMode } from "@/lib/modes";
-import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
-
-/** الطلاب يدخلون بمفتاح الاشتراك فقط؛ مفتاح الذكاء الاصطناعي يبقى عند صاحب الموقع. */
-const SHOW_OWN_KEY_PANEL = false; // اللوحة صارت في أعلى الصفحة (ApiKeyPanel في page.tsx)
 import { loadUserAi } from "@/lib/userKey";
 import { PdfExtractionError } from "@/lib/pdf";
 import { ACCEPT_ATTR, extractAnyFile, fileKind } from "@/lib/extract";
@@ -337,49 +332,11 @@ export function Uploader({
 
   return (
     <section
-      id="uploader"
-      className="surface-card relative overflow-hidden scroll-mt-28"
-      aria-labelledby="uploader-title"
+      id="uploader-card"
+      className="surface-card relative overflow-hidden scroll-mt-24"
+      aria-label="رفع المحاضرة"
     >
-      <div className="relative px-4 pt-4 sm:px-6 sm:pt-6">
-        {SHOW_OWN_KEY_PANEL ? (
-          <ApiKeyPanel
-            serverConfigured={Boolean(providerStatus?.configured)}
-            onKeyChange={setHasUserKey}
-          />
-        ) : null}
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-12 top-0 h-px bg-gradient-to-l from-transparent via-brand/60 to-transparent"
-      />
-      <div className="p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-[10px] font-medium tracking-wide text-brand-soft">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
-              </span>
-              مساحة المذاكرة الذكية
-            </div>
-            <h2
-              id="uploader-title"
-              className="mt-2 text-[1.3rem] font-semibold leading-snug tracking-tight text-white"
-            >
-              ارفع محاضرة وابدأ الفهم
-            </h2>
-            <p className="mt-1 text-xs leading-6 text-slate-500">
-              ملف PDF نصي، بأي لغة — نستخرج النص داخل متصفحك.
-            </p>
-          </div>
-
-          <span className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.025] px-2.5 text-[10px] text-slate-500 sm:flex">
-            <FileText className="h-3.5 w-3.5" />
-            PDF
-          </span>
-        </div>
-
+      <div className="p-4 sm:p-6">
         <AnimatePresence initial={false}>
           {error ? (
             <motion.div
@@ -427,56 +384,33 @@ export function Uploader({
                   onDrop={handleDrop}
                   aria-label="رفع محاضرة: اسحب الملف هنا أو اضغط للاختيار"
                   className={cn(
-                    "focus-ring group relative flex min-h-[252px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed p-6 text-center transition-all duration-300",
+                    "focus-ring flex min-h-[320px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-10 text-center transition-colors duration-200 sm:min-h-[400px]",
                     dragActive
-                      ? "border-brand bg-brand/[0.07] shadow-glow"
-                      : "border-white/[0.14] bg-ink-950/30 hover:border-brand/40 hover:bg-brand/[0.03]",
+                      ? "border-brand bg-brand/[0.06]"
+                      : "border-white/[0.22] bg-paper/60 hover:border-brand/60 hover:bg-brand/[0.03]",
                   )}
                 >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                    style={{
-                      background:
-                        "radial-gradient(ellipse at 50% 10%, rgba(16,185,129,0.08), transparent 62%)",
-                    }}
-                  />
-
                   <motion.div
-                    animate={{ scale: dragActive ? 1.08 : 1, y: dragActive ? -3 : 0 }}
-                    transition={{ type: "spring", stiffness: 280, damping: 20 }}
-                    className="relative"
+                    animate={{ scale: dragActive ? 1.06 : 1 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                    className="grid h-20 w-20 place-items-center rounded-2xl bg-brand/10"
                   >
-                    <div className="absolute inset-0 rounded-2xl bg-brand/25 blur-2xl" />
-                    <div className="relative grid h-16 w-16 place-items-center rounded-2xl border border-brand/20 bg-gradient-to-br from-brand/15 to-ink-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                      <UploadCloud className="h-7 w-7 text-brand-soft" strokeWidth={1.6} />
-                      <Sparkles className="absolute -left-1.5 -top-1.5 h-4 w-4 text-gold" />
-                    </div>
+                    <UploadCloud className="h-10 w-10 text-brand" strokeWidth={1.6} />
                   </motion.div>
 
-                  <p className="mt-5 text-[15px] font-semibold text-white">
+                  <p className="mt-6 text-[1.35rem] font-semibold leading-snug text-white sm:text-[1.6rem]">
                     {dragActive ? "أفلت الملف هنا" : "اسحب محاضرتك هنا"}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    أو{" "}
-                    <span className="font-medium text-brand-soft underline decoration-brand/30 underline-offset-4">
-                      اختر ملفًا من جهازك
-                    </span>
+                  <p className="mt-1.5 text-[15px] text-slate-400">أو</p>
+                  <span className={buttonStyles("primary", "lg", "mt-3 pointer-events-none px-8")}>
+                    اختر ملفًا من جهازك
+                  </span>
+
+                  <p className="mt-6 text-[14px] leading-7 text-slate-500">
+                    PDF، Word، PowerPoint، صور، أو ملف نصي. حتى ٥٠ ميجابايت.
                   </p>
-
-                  <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
-                    {["PDF · صور · Word · PowerPoint", "الممسوح ضوئيًا (OCR)", "حتى 50 MB"].map((chip) => (
-                      <span
-                        key={chip}
-                        className="inline-flex h-6 items-center rounded-md border border-white/[0.07] bg-white/[0.025] px-2 text-[10px] text-slate-500"
-                      >
-                        {chip}
-                      </span>
-                    ))}
-                  </div>
-
-                  <p className="mt-4 max-w-[19rem] text-[10px] leading-5 text-slate-600">
-                    الملفات الممسوحة ضوئيًا والصور تُقرأ بالتعرف الضوئي (OCR)، وقد يستغرق ذلك وقتًا أطول.
+                  <p className="mt-0.5 max-w-md text-[13.5px] leading-7 text-slate-500">
+                    الملفات الممسوحة ضوئيًا تُقرأ بالتعرف الضوئي (OCR)، وقد يأخذ ذلك وقتًا أطول.
                   </p>
                 </div>
               </motion.div>
@@ -502,10 +436,10 @@ export function Uploader({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-slate-200" dir="auto">
+                    <p className="truncate text-[14px] font-medium text-slate-200" dir="auto">
                       {file?.name}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-slate-500">
+                    <p className="mt-0.5 text-[13px] text-slate-500">
                       {file ? formatFileSize(file.size) : ""} • جارٍ استخراج النص
                     </p>
                   </div>
@@ -523,25 +457,24 @@ export function Uploader({
                   aria-label="نسبة استخراج النص"
                 >
                   <motion.div
-                    className="relative h-full overflow-hidden rounded-full bg-gradient-to-l from-emerald-400 via-brand to-teal-500"
+                    className="relative h-full overflow-hidden rounded-full bg-brand"
                     animate={{ width: `${Math.max(2, progress)}%` }}
                     transition={{ duration: 0.35, ease: "easeOut" }}
                   >
-                    <span className="progress-sheen absolute inset-y-0 w-1/3 bg-gradient-to-l from-transparent via-white/25 to-transparent" />
                   </motion.div>
                 </div>
 
                 <div className="mt-3 flex items-start justify-between gap-3">
-                  <p className="text-[10px] leading-5 text-slate-500" aria-live="polite">
+                  <p className="text-[13px] leading-5 text-slate-500" aria-live="polite">
                     {progressLabel || "نقرأ صفحات المحاضرة…"}
                   </p>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[9px] text-slate-600">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[13px] text-slate-600">
                     <ShieldCheck className="h-3 w-3" />
                     محليًا
                   </span>
                 </div>
 
-                <p className="mt-4 flex items-start gap-1.5 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2.5 text-[10px] leading-5 text-slate-500">
+                <p className="mt-4 flex items-start gap-1.5 rounded-lg border border-white/[0.05] bg-white/[0.02] p-2.5 text-[13px] leading-5 text-slate-500">
                   <FileSearch className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
                   نقرأ الصفحات صفحةً بصفحة داخل متصفحك. لا يتم رفع ملف PDF نفسه إلى
                   أي خادم.
@@ -563,10 +496,10 @@ export function Uploader({
                     <FileText className="h-4 w-4 text-brand-soft" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-slate-100" dir="auto">
+                    <p className="truncate text-[14px] font-medium text-slate-100" dir="auto">
                       {file?.name}
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-slate-500">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-slate-500">
                       <span>{file ? formatFileSize(file.size) : ""}</span>
                       <span className="text-slate-700">•</span>
                       <span>{pageCount} صفحة</span>
@@ -623,22 +556,15 @@ export function Uploader({
                   <button
                     type="button"
                     onClick={handleGenerate}
-                    disabled={!canGenerate}
-                    title={
-                      canGenerate
-                        ? undefined
-                        : "أدخل مفتاح API الخاص بك أولًا"
-                    }
                     className={buttonStyles("primary", "lg", "group w-full")}
                   >
-                    <Sparkles className="h-4 w-4" />
-                    <span>ولّد الشرح الآن</span>
+                    <span>ابدأ الشرح</span>
                     <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
                   </button>
-                  <p className="mt-2.5 text-center text-[10px] leading-5 text-slate-600">
-                    {readyMode.shortLabel} • سيُشرح{" "}
-                    <span className="text-slate-400">{selectedCount || 0} صفحة</span> من{" "}
-                    {pageCount} • شرح كل صفحة في بطاقة مستقلة
+                  <p className="mt-2.5 text-center text-[13px] leading-6 text-slate-500">
+                    {canGenerate
+                      ? `${readyMode.shortLabel} • سيُشرح ${selectedCount || 0} صفحة من ${pageCount}، وكل صفحة في بطاقة مستقلة`
+                      : "تحتاج مفتاح Gemini أولًا. اضغط «ابدأ الشرح» وننقلك إلى خانة المفتاح."}
                   </p>
                 </div>
               </motion.div>
@@ -662,19 +588,13 @@ export function Uploader({
                   />
                   <div className="absolute inset-2 rounded-full bg-brand/10 blur-md" />
                   <span className="absolute inset-3 rounded-full border border-brand/15" />
-                  <Sparkles className="relative h-6 w-6 text-brand-soft" />
-                  <motion.span
-                    aria-hidden="true"
-                    className="absolute -right-0.5 top-1 h-1.5 w-1.5 rounded-full bg-gold"
-                    animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1.2, 0.8] }}
-                    transition={{ repeat: Infinity, duration: 2 }}
-                  />
+                  <FileText className="relative h-6 w-6 text-brand-soft" />
                 </div>
 
                 <h3 className="mt-5 text-base font-semibold text-white">
                   نجهّز شرحك الآن…
                 </h3>
-                <p className="mt-1 max-w-xs truncate text-[10px] text-slate-500" dir="auto">
+                <p className="mt-1 max-w-xs truncate text-[13px] text-slate-500" dir="auto">
                   {file?.name}
                 </p>
 
@@ -702,7 +622,7 @@ export function Uploader({
                         </span>
                         <span
                           className={cn(
-                            "text-[11px] leading-5 transition-colors",
+                            "text-[14px] leading-5 transition-colors",
                             done
                               ? "text-slate-500"
                               : active
@@ -719,14 +639,13 @@ export function Uploader({
 
                 <div className="mt-5 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-white/[0.05]">
                   <motion.div
-                    className="h-full w-1/3 rounded-full bg-gradient-to-l from-brand to-teal-400"
+                    className="h-full w-1/3 rounded-full bg-brand"
                     animate={{ x: ["-120%", "420%"] }}
                     transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
                   />
                 </div>
 
-                <p className="mt-4 flex items-center gap-1.5 text-[10px] text-slate-600">
-                  <Sparkles className="h-3 w-3 text-gold/70" />
+                <p className="mt-4 flex items-center gap-1.5 text-[13px] text-slate-600">
                   قد يستغرق من ١٥ إلى ٤٠ ثانية حسب طول المحاضرة.
                 </p>
               </motion.div>
@@ -737,12 +656,12 @@ export function Uploader({
 
         <div className="mt-4 border-t border-white/[0.05] pt-3">
           {checkingProvider ? (
-            <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-600">
+            <div className="flex items-center justify-center gap-1.5 text-[13px] text-slate-600">
               <Loader2 className="h-3 w-3 animate-spin" />
               نتحقق من إعدادات مزوّد الذكاء الاصطناعي…
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-slate-500" />
                 النص يُستخرج داخل متصفحك — لا نخزّن ملفاتك.
@@ -752,7 +671,7 @@ export function Uploader({
                   <span className="h-1.5 w-1.5 rounded-full bg-brand/80" />
                   {providerLabel}
                   <span
-                    className="max-w-[11rem] truncate font-mono text-[9px] text-slate-600"
+                    className="max-w-[11rem] truncate font-mono text-[13px] text-slate-600"
                     dir="ltr"
                   >
                     {providerStatus.model}

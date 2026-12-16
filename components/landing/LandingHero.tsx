@@ -1,7 +1,7 @@
 "use client";
 
 import { Uploader } from "@/components/upload/Uploader";
-import { AnnotatedSlide } from "./AnnotatedSlide";
+import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
 import type { ProviderStatus, StudySession } from "@/lib/types";
 
 interface LandingHeroProps {
@@ -10,40 +10,31 @@ interface LandingHeroProps {
   onComplete: (session: StudySession) => void;
 }
 
+/** The first screen is the upload box and nothing else. */
 export function LandingHero({ providerStatus, checkingProvider, onComplete }: LandingHeroProps) {
   return (
-    <section id="assistant" className="scroll-mt-28 border-t border-white/[0.12]">
-      <div className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pt-14 lg:pb-20 lg:pt-16">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
-          <div className="min-w-0">
-            <h2 className="font-display text-balance text-[2rem] font-bold leading-[1.35] text-white sm:text-[2.5rem]">
-              كل صفحة من محاضرتك، مشروحة بجانبها.
-            </h2>
-            <p className="mt-5 max-w-[34rem] text-[16px] leading-9 text-slate-400">
-              ارفع ملف PDF بأي لغة. تحصل على شرح عربي لكل صفحة بنفس ترتيبها، وترجمة
-              كاملة للنص، وامتحان من المحاضرة نفسها يذكر لك رقم الصفحة بعد كل إجابة.
-            </p>
+    <section id="uploader" aria-labelledby="hero-title" className="scroll-mt-16">
+      <div className="mx-auto flex max-w-3xl flex-col justify-center px-4 pb-12 pt-8 sm:px-6 sm:pt-12 md:min-h-[calc(100svh-4rem)] md:pb-16">
+        <h1
+          id="hero-title"
+          className="font-display text-balance text-center text-[2.3rem] font-bold leading-[1.5] text-white sm:text-[3.2rem]"
+        >
+          ارفع محاضرة وابدأ الفهم
+        </h1>
+        <p className="mx-auto mt-2 max-w-xl text-center text-[16px] leading-8 text-slate-400">
+          شرح عربي لكل صفحة، وترجمة، وامتحان من محاضرتك.
+        </p>
 
-            <div className="mt-9 hidden lg:block">
-              <AnnotatedSlide />
-            </div>
-          </div>
-
-          <div className="min-w-0">
-            <Uploader
-              providerStatus={providerStatus}
-              checkingProvider={checkingProvider}
-              onComplete={onComplete}
-            />
-            <p className="mt-3 text-[13px] leading-6 text-slate-500">
-              يعمل بمفتاح Gemini أو أي مزوّد متوافق مع OpenAI. يُستخرج النص داخل
-              متصفحك، ولا يُحفظ ملفك على أي خادم.
-            </p>
-          </div>
+        <div className="mt-7 sm:mt-9">
+          <Uploader
+            providerStatus={providerStatus}
+            checkingProvider={checkingProvider}
+            onComplete={onComplete}
+          />
         </div>
 
-        <div className="mt-10 lg:hidden">
-          <AnnotatedSlide />
+        <div className="mt-4">
+          <ApiKeyPanel serverConfigured={Boolean(providerStatus?.configured)} />
         </div>
       </div>
     </section>

@@ -44,10 +44,10 @@ export function Library({ onOpen }: LibraryProps) {
 
   return (
     <section id="library" className="scroll-mt-20 border-t border-white/[0.12]">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <h2 className="font-display text-[2rem] font-bold leading-[1.5] text-white">مكتبتي</h2>
-        <p className="mt-1 max-w-xl text-[14.5px] leading-7 text-slate-500">
-          محاضراتك السابقة محفوظة في هذا المتصفح فقط. افتح أي كتاب لتكمل من حيث توقفت.
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+        <h2 className="font-display text-balance text-[2.2rem] font-bold leading-[1.45] text-white sm:text-[2.8rem]">محاضراتي</h2>
+        <p className="mt-1 max-w-xl text-[15px] leading-8 text-slate-400">
+          محفوظة في هذا المتصفح فقط. افتح أي محاضرة لتكمل من حيث توقفت.
         </p>
 
         <div className="mt-6 overflow-x-auto pb-1">

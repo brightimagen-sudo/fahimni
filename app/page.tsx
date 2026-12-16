@@ -6,11 +6,8 @@ import { AccessGate } from "@/components/access/AccessGate";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { Library } from "@/components/landing/Library";
-import { Tools } from "@/components/landing/Tools";
-import { Faq } from "@/components/landing/Faq";
 import { Footer } from "@/components/landing/Footer";
 import { Materials } from "@/components/Materials";
-import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
 import { Workspace, type BookReaderProps } from "@/components/workspace/Workspace";
 import { ShelfSection } from "@/components/shelf/ShelfSection";
 import type { OpenOptions } from "@/components/shelf/BookStage";
@@ -116,13 +113,15 @@ function HomeContent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="relative z-10"
+            className="relative z-10 pb-16 md:pb-0"
           >
             <SiteHeader />
             <main>
-              <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
-                <ApiKeyPanel serverConfigured={Boolean(providerStatus?.configured)} />
-              </div>
+              <LandingHero
+                providerStatus={providerStatus}
+                checkingProvider={checkingProvider}
+                onComplete={handleComplete}
+              />
               <Materials />
               <ShelfSection onOpenBook={openBook} />
               {openError ? (
@@ -130,14 +129,7 @@ function HomeContent() {
                   {openError}
                 </p>
               ) : null}
-              <LandingHero
-                providerStatus={providerStatus}
-                checkingProvider={checkingProvider}
-                onComplete={handleComplete}
-              />
               <Library onOpen={handleComplete} />
-              <Tools />
-              <Faq />
             </main>
             <Footer />
           </motion.div>

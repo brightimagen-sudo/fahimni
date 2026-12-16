@@ -291,7 +291,7 @@ export function ShelfSection({ onOpenBook }: ShelfSectionProps) {
               مكتبة المواد
             </h2>
             <p className="mt-1 max-w-xl text-[15px] leading-8 text-slate-400">
-              كتب جاهزة مشروحة ومترجمة. اسحب أي كتاب من الرف لتقرأ ملخصه، وتسأل المساعد عنه، وتختبر نفسك.
+              كتب جاهزة مشروحة ومترجمة. اسحب كتابًا من الرف لتقرأه وتسأل عنه وتختبر نفسك.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-slate-500">

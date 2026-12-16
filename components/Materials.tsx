@@ -34,7 +34,7 @@ export function Materials() {
       if (!response.ok) throw new Error("تعذّر تحميل الكتاب. أعد المحاولة.");
       const file = new File([await response.blob()], d.name ?? `${b.title}.${b.ext ?? "pdf"}`);
       window.dispatchEvent(new CustomEvent("fahimni:open-file", { detail: { file } }));
-      setNote("فتحنا الكتاب في قسم المساعد أدناه. اختر الصفحات ونوع الدراسة ثم ابدأ.");
+      setNote("فتحنا الكتاب في أعلى الصفحة. اختر الصفحات ونوع الشرح ثم ابدأ.");
     } catch (e: any) {
       setError(e.message ?? "تعذّر فتح الكتاب.");
     } finally {
@@ -45,9 +45,10 @@ export function Materials() {
   const shown = mine.filter((b) => (!course || b.course === course) && b.title.toLowerCase().includes(query.trim().toLowerCase()));
   const courses = [...new Set(shown.map((b) => b.course))];
   return (
-    <section id="top" className="mx-auto w-full max-w-6xl scroll-mt-28 px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="font-display text-[2.3rem] font-bold leading-[1.5] text-white sm:text-[3rem]">مواد جامعتك في مكان واحد</h1>
-      <p className="mb-6 text-slate-400">اختر الجامعة والمادة، وافتح الكتاب مباشرة.</p>
+    <section id="materials" className="scroll-mt-20 border-t border-white/[0.12]">
+    <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <h2 className="font-display text-balance text-[2.2rem] font-bold leading-[1.45] text-white sm:text-[2.8rem]">كتب جامعتك</h2>
+      <p className="mb-6 mt-1 text-[15px] leading-8 text-slate-400">اختر الجامعة والمادة، ثم افتح الكتاب.</p>
       <div className="grid gap-2 rounded-xl border border-white/10 bg-sheet p-3 sm:grid-cols-3">
         <select aria-label="الجامعة" className={inputStyles} value={uni} onChange={(e) => { setUni(e.target.value); setCourse(""); }}>
           {UNIVERSITIES.map((u) => <option key={u}>{u}</option>)}
@@ -87,6 +88,7 @@ export function Materials() {
         </div>
       ))}
       <BookSubmit defaultUniversity={uni} />
+    </div>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { CircleHelp, KeyRound, Moon, Palette, Settings2, Sun, X } from "lucide-react";
 
 const THEMES = [
   ["فَهِّمني", "47 67 216", "255 225 77"],
@@ -9,19 +10,20 @@ const THEMES = [
   ["مجرة الليل", "96 45 150", "224 204 255"],
 ];
 const STEPS = [
-  ['select[aria-label="الجامعة"]', "١. اختر جامعتك، ثم المادة."],
-  ["#shelf", "٢. من مكتبة المواد اسحب كتابًا لتقرأ شرحه وتختبر نفسك."],
-  ["#gemini-key", "٣. خذ مفتاحًا من رابط Gemini والصقه هنا."],
-  ["#uploader", "٤. ارفع محاضرتك ليشرحها المساعد."],
+  ["#uploader-card", "١. ارفع محاضرتك هنا ليشرحها المساعد."],
+  ["#gemini-key", "٢. إن طُلب منك مفتاح Gemini، خذه من الرابط والصقه هنا."],
+  ['select[aria-label="الجامعة"]', "٣. أو اختر جامعتك ثم المادة وافتح كتابك."],
+  ["#shelf", "٤. من رف الكتب اسحب كتابًا لتقرأ شرحه وتختبر نفسك."],
   ["#studio-dock", "٥. من هنا الوضع الليلي والألوان وحجم الخط."],
 ];
 const START = { night: false, theme: 0, size: 0, motion: true };
 const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} };
-const btn = "focus-ring grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-sheet text-lg shadow-lift transition-transform hover:scale-110";
+const btn = "focus-ring grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-sheet text-slate-300 shadow-glow transition-colors hover:border-brand hover:text-brand";
 
 export function Studio() {
   const [p, setP] = useState(START);
   const [open, setOpen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
   const [step, setStep] = useState(-1);
   const [box, setBox] = useState<DOMRect | null>(null);
   const set = (x: Partial<typeof START>) => { const n = { ...p, ...x }; setP(n); save("fahimni-style", JSON.stringify(n)); };
@@ -50,30 +52,6 @@ export function Studio() {
   }, [p]);
 
   useEffect(() => {
-    const move = (e: PointerEvent) => {
-      document.documentElement.style.setProperty("--mx", `${e.clientX}px`);
-      document.documentElement.style.setProperty("--my", `${e.clientY}px`);
-    };
-    const burst = (e: PointerEvent) => {
-      if (!p.motion || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      if (!(e.target as Element).closest("button, a")) return;
-      for (let i = 0; i < 10; i++) {
-        const d = document.createElement("i");
-        d.className = "spark";
-        d.style.left = `${e.clientX}px`;
-        d.style.top = `${e.clientY}px`;
-        d.style.background = `rgb(var(${i % 2 ? "--brand" : "--mark"}))`;
-        document.body.appendChild(d);
-        const a = (i / 10) * Math.PI * 2;
-        d.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${Math.cos(a) * 46}px, ${Math.sin(a) * 46}px) scale(0)`, opacity: 0 }], { duration: 650, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = () => d.remove();
-      }
-    };
-    addEventListener("pointermove", move);
-    addEventListener("pointerdown", burst);
-    return () => { removeEventListener("pointermove", move); removeEventListener("pointerdown", burst); };
-  }, [p.motion]);
-
-  useEffect(() => {
     if (step < 0) return;
     const el = document.querySelector(STEPS[step][0]);
     if (!el) { setStep(step + 1 < STEPS.length ? step + 1 : -1); return; }
@@ -88,15 +66,19 @@ export function Studio() {
 
   return (
     <>
-      <div aria-hidden className="aurora"><b /><b /><b /></div>
-      <div id="studio-dock" className="fixed bottom-24 left-3 z-50 flex flex-col gap-2">
-        <button type="button" className={btn} title="كيف أستخدم الموقع؟" aria-label="كيف أستخدم الموقع؟" onClick={() => setStep(0)}>❓</button>
-        <button type="button" className={btn} title="مفتاح Gemini" aria-label="مفتاح Gemini" onClick={() => document.querySelector("#gemini-key")?.scrollIntoView({ block: "center", behavior: "smooth" })}>🔑</button>
-        <button type="button" className={btn} title="الوضع الليلي" aria-label="الوضع الليلي" aria-pressed={p.night} onClick={() => set({ night: !p.night })}>{p.night ? "☀️" : "🌙"}</button>
-        <button type="button" className={btn} title="تخصيص" aria-label="تخصيص" aria-expanded={open} onClick={() => setOpen(!open)}>🎨</button>
+      <div id="studio-dock" className="fixed bottom-36 left-3 z-50 flex flex-col gap-2 md:bottom-16">
+        <div className={`${dockOpen ? "flex" : "hidden"} flex-col gap-2 md:flex`}>
+        <button type="button" className={btn} title="كيف أستخدم الموقع؟" aria-label="كيف أستخدم الموقع؟" onClick={() => setStep(0)}><CircleHelp className="h-5 w-5" aria-hidden="true" /></button>
+        <button type="button" className={btn} title="مفتاح Gemini" aria-label="مفتاح Gemini" onClick={() => document.querySelector("#gemini-key")?.scrollIntoView({ block: "center", behavior: "smooth" })}><KeyRound className="h-5 w-5" aria-hidden="true" /></button>
+        <button type="button" className={btn} title="الوضع الليلي" aria-label="الوضع الليلي" aria-pressed={p.night} onClick={() => set({ night: !p.night })}>{p.night ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}</button>
+        <button type="button" className={btn} title="تخصيص" aria-label="تخصيص" aria-expanded={open} onClick={() => setOpen(!open)}><Palette className="h-5 w-5" aria-hidden="true" /></button>
+        </div>
+        <button type="button" className={`${btn} md:hidden`} aria-label={dockOpen ? "إغلاق الإعدادات" : "الإعدادات والمساعدة"} aria-expanded={dockOpen} onClick={() => { setDockOpen(!dockOpen); setOpen(false); }}>
+          {dockOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Settings2 className="h-5 w-5" aria-hidden="true" />}
+        </button>
       </div>
       {open ? (
-        <div className="fixed bottom-24 left-16 z-50 w-64 rounded-2xl border border-white/15 bg-sheet p-4 text-sm text-white shadow-lift">
+        <div className="fixed bottom-36 left-16 z-50 md:bottom-16 w-64 rounded-2xl border border-white/15 bg-sheet p-4 text-sm text-white shadow-lift">
           <p className="mb-2 font-semibold">اللون</p>
           <div className="flex gap-2">
             {THEMES.map(([name, brand], i) => (
