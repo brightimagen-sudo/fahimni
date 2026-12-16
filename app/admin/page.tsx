@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/ui/Brand";
 import { BooksAdmin } from "@/components/BooksAdmin";
+import { HealthAdmin } from "@/components/admin/HealthAdmin";
+import { RemindersAdmin } from "@/components/admin/RemindersAdmin";
+import { ShelfAdmin } from "@/components/admin/ShelfAdmin";
 import { buttonStyles, inputStyles } from "@/lib/ui";
 
 interface DeviceRow {
@@ -144,7 +147,7 @@ export default function AdminPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<"keys" | "books">("keys");
+  const [tab, setTab] = useState<"keys" | "books" | "shelf" | "health" | "reminders">("keys");
 
   const exportCsv = () => {
     const cell = (v: unknown) => `"${String(v ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
@@ -350,13 +353,21 @@ export default function AdminPage() {
           </p>
         ) : null}
 
-        <nav className="mb-4 flex gap-2">
-          {([["keys", "الطلاب والمفاتيح"], ["books", "الكتب"]] as const).map(([id, label]) => (
+        <nav className="mb-4 flex flex-wrap gap-2">
+          {(
+            [
+              ["keys", "الطلاب والمفاتيح"],
+              ["books", "مراجعة المواد"],
+              ["shelf", "رف الكتب"],
+              ["health", "صحة النظام"],
+              ["reminders", "التذكيرات"],
+            ] as const
+          ).map(([id, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={buttonStyles(tab === id ? "primary" : "secondary", "md")}>{label}</button>
           ))}
           {tab === "keys" ? <button type="button" onClick={exportCsv} className={buttonStyles("ghost", "sm", "mr-auto")}>تصدير Excel (CSV)</button> : null}
         </nav>
-        {tab === "books" ? <BooksAdmin /> : (<>
+        {tab === "books" ? <BooksAdmin /> : tab === "shelf" ? <ShelfAdmin /> : tab === "health" ? <HealthAdmin /> : tab === "reminders" ? <RemindersAdmin /> : (<>
         <section className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {[
             { label: "كل المفاتيح", value: stats.total },

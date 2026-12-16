@@ -5,11 +5,16 @@ import type {
   ExplainTask,
 } from "./types";
 
+/** أخطاء الاشتراك التي لا تُحلّ بإعادة المحاولة (تنتهي بعد التجديد أو التصحيح). */
+export function isAccessBlockCode(code: string | null | undefined): boolean {
+  return Boolean(code && code.startsWith("ACCESS_") && code !== "ACCESS_CHECK_FAILED");
+}
+
 export class ExplainRequestError extends Error {
   code: string;
   status: number;
   retryable: boolean;
-  /** Errors that will fail for every page (bad key, missing model...) — stop the whole job. */
+  /** Errors that will fail for every page (bad key, missing model, expired access...) — stop the whole job. */
   fatal: boolean;
 
   constructor(message: string, options: { code: string; status: number }) {
@@ -17,7 +22,9 @@ export class ExplainRequestError extends Error {
     this.name = "ExplainRequestError";
     this.code = options.code;
     this.status = options.status;
-    this.fatal = ["INVALID_API_KEY", "MISSING_API_KEY", "MODEL_NOT_FOUND"].includes(options.code);
+    this.fatal =
+      ["INVALID_API_KEY", "MISSING_API_KEY", "MODEL_NOT_FOUND"].includes(options.code) ||
+      isAccessBlockCode(options.code);
     this.retryable =
       !this.fatal &&
       (["RATE_LIMITED", "PROVIDER_UNAVAILABLE", "PROVIDER_TIMEOUT", "PROVIDER_UNREACHABLE",

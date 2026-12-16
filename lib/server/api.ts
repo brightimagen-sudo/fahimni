@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AiError, type UserAiOverride } from "./ai";
+import { logServerError } from "./errorLog";
 
 export function jsonError(
   message: string,
@@ -29,6 +30,12 @@ export function handleRouteError(error: unknown, context: string): NextResponse 
   }
 
   console.error(`[fahimni][${context}]`, error);
+  void logServerError({
+    source: context,
+    code: "INTERNAL_ERROR",
+    status: 500,
+    message: error instanceof Error ? error.message : String(error),
+  });
   return jsonError(
     "حدث خطأ غير متوقع أثناء معالجة الطلب. أعد المحاولة بعد قليل.",
     500,

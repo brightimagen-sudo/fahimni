@@ -1,4 +1,5 @@
 import type { AiProviderId, ProviderStatus } from "@/lib/types";
+import { logServerError } from "./errorLog";
 
 type ProviderId = AiProviderId;
 
@@ -430,7 +431,16 @@ async function callGeminiModel(
 
   if (!response.ok) {
     const payload = await readErrorPayload(response);
-    throw mapProviderError(response, payload, model);
+    const mapped = mapProviderError(response, payload, model);
+    void logServerError({
+      source: "ai-provider",
+      code: mapped.code,
+      status: response.status,
+      message: payload.message || mapped.message,
+      provider: config.provider,
+      model,
+    });
+    throw mapped;
   }
 
   let data: GeminiResponse;
@@ -582,7 +592,16 @@ async function callOpenAi(
 
   if (!response.ok) {
     const payload = await readErrorPayload(response);
-    throw mapProviderError(response, payload, config.model);
+    const mapped = mapProviderError(response, payload, config.model);
+    void logServerError({
+      source: "ai-provider",
+      code: mapped.code,
+      status: response.status,
+      message: payload.message || mapped.message,
+      provider: config.provider,
+      model: config.model,
+    });
+    throw mapped;
   }
 
   let data: OpenAiResponse;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { reviewSrs, type SrsCardState, type SrsGrade } from "@/lib/srs";
 
 /**
  * كل ما يخص الطالب داخل المكتبة (المفضلة، التقدم، العلامات، الملاحظات، أيام المذاكرة)
@@ -24,6 +25,8 @@ export interface ShelfState {
   /** أيام المذاكرة (YYYY-MM-DD) لحساب التتابع. */
   days: string[];
   fontScale: number;
+  /** جدول التكرار المتباعد: معرّف الدفتر ← مفتاح البطاقة ← حالتها. */
+  srs: Record<string, Record<string, SrsCardState>>;
 }
 
 const EMPTY: ShelfState = {
@@ -33,6 +36,7 @@ const EMPTY: ShelfState = {
   notes: {},
   days: [],
   fontScale: 1,
+  srs: {},
 };
 
 let cache: ShelfState | null = null;
@@ -48,6 +52,7 @@ function sanitize(raw: unknown): ShelfState {
     notes: value.notes && typeof value.notes === "object" ? value.notes : {},
     days: Array.isArray(value.days) ? value.days.filter((day) => typeof day === "string").slice(-90) : [],
     fontScale: typeof value.fontScale === "number" && value.fontScale >= 0.9 && value.fontScale <= 1.4 ? value.fontScale : 1,
+    srs: value.srs && typeof value.srs === "object" ? value.srs : {},
   };
 }
 
@@ -211,6 +216,30 @@ export function useShelfState() {
     update((current) => ({ ...current, fontScale: scale }));
   }, []);
 
+  const reviewCard = useCallback((scopeId: string, cardKey: string, grade: SrsGrade) => {
+    update((current) => {
+      const deck = current.srs[scopeId] ?? {};
+      const next = reviewSrs(deck[cardKey], grade, Date.now());
+      const days = current.days.includes(todayKey())
+        ? current.days
+        : [...current.days, todayKey()].slice(-90);
+      return {
+        ...current,
+        days,
+        srs: { ...current.srs, [scopeId]: { ...deck, [cardKey]: next } },
+      };
+    });
+  }, []);
+
+  const resetSrs = useCallback((scopeId: string) => {
+    update((current) => {
+      if (!(scopeId in current.srs)) return current;
+      const next = { ...current.srs };
+      delete next[scopeId];
+      return { ...current, srs: next };
+    });
+  }, []);
+
   const streak = useMemo(() => computeStreak(state.days), [state.days]);
 
   return {
@@ -226,6 +255,8 @@ export function useShelfState() {
     recordQuiz,
     addFocusSeconds,
     setFontScale,
+    reviewCard,
+    resetSrs,
   };
 }
 

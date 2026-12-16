@@ -6,6 +6,7 @@ import { AccessGate } from "@/components/access/AccessGate";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { Library } from "@/components/landing/Library";
+import { WeeklyPlan } from "@/components/landing/WeeklyPlan";
 import { Footer } from "@/components/landing/Footer";
 import { Materials } from "@/components/Materials";
 import { Workspace, type BookReaderProps } from "@/components/workspace/Workspace";
@@ -130,6 +131,10 @@ function HomeContent() {
                 </p>
               ) : null}
               <Library onOpen={handleComplete} />
+              <WeeklyPlan
+                onOpenLecture={handleComplete}
+                onOpenBook={(book, options) => void openBook(book, options)}
+              />
             </main>
             <Footer />
           </motion.div>

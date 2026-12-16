@@ -80,7 +80,7 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={`${arabic.variable} ${display.variable}`}
+      className={`${arabic.variable} ${display.variable} night`}
     >
       <body>{children}
         <Studio /></body>

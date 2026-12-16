@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateKeyCode, requireAdmin, sb } from "@/lib/server/admin";
 import { AiError } from "@/lib/server/ai";
+import { sendWelcomeReminder, type ReminderKeyRow } from "@/lib/server/reminders";
 import { handleRouteError } from "@/lib/server/api";
 
 export const runtime = "nodejs";
@@ -68,7 +69,17 @@ export async function POST(request: Request) {
               max_devices: maxDevices,
             },
           });
-          return NextResponse.json({ ok: true, key: rows?.[0] ?? null, days, max_devices: maxDevices });
+          const created = (rows?.[0] ?? null) as unknown as ReminderKeyRow | null;
+          let welcome: { sent: boolean; error?: string } | null = null;
+          if (created) {
+            // رسالة ترحيب تلقائية إن كان واتساب مضبوطًا؛ فشلها لا يُفشل إنشاء المفتاح.
+            try {
+              welcome = await sendWelcomeReminder(created, days);
+            } catch {
+              welcome = { sent: false, error: "welcome-failed" };
+            }
+          }
+          return NextResponse.json({ ok: true, key: created, days, max_devices: maxDevices, welcome });
         } catch (error) {
           if (!(error instanceof AiError && error.code === "DB_CONFLICT")) throw error;
         }

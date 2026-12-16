@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ALargeSmall, ArrowRight, Copy, Download, FileDown, Printer, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ALargeSmall, ArrowRight, Copy, Download, FileDown, FileText, Printer, RotateCcw, Share2, X } from "lucide-react";
 import { Brand } from "@/components/ui/Brand";
 import { Toast, type ToastTone } from "@/components/ui/Toast";
 import { ExplanationView } from "./ExplanationView";
@@ -21,8 +21,9 @@ import { buildBookChatContext } from "@/lib/shelf/chatContext";
 import { bookProgressPercent, useShelfState } from "@/lib/shelf/store";
 import type { BookFile } from "@/lib/shelf/types";
 import { usePageExplanations } from "@/lib/usePageExplanations";
-import { buildExplanationMarkdown } from "@/lib/pages";
-import { saveLecture } from "@/lib/library";
+import { buildDigest, buildExplanationMarkdown } from "@/lib/pages";
+import { buildDocxBlob } from "@/lib/docx";
+import { lectureId, saveLecture } from "@/lib/library";
 import type { PageExplanation, StudySession } from "@/lib/types";
 import { buildNotesMarkdown, copyToClipboard, downloadTextFile, safeFileName } from "@/lib/utils";
 import { buttonStyles } from "@/lib/ui";
@@ -69,6 +70,17 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
   const pagesState = usePageExplanations(initialSession, book?.file.overview);
   const shelf = useShelfState();
   const bookId = book?.file.meta.id ?? "";
+  /** مفتاح ثابت للمحاضرة المرفوعة (نفس التبويب/الملف/النطاق => نفس المعرّف) لتتبّع التقدم والبطاقات والدردشة. */
+  const lectureKey = useMemo(() => `lecture:${lectureId(initialSession)}`, [initialSession]);
+  const progressKey = book ? bookId : lectureKey;
+  const srsScope = book ? `book:${bookId}` : lectureKey;
+  const [askRequest, setAskRequest] = useState<{ id: number; question: string } | null>(null);
+  const askPage = useCallback((page: number) => {
+    setAskRequest({
+      id: Date.now(),
+      question: `اشرح لي صفحة ${page} بالتفصيل أكثر: أهم الأفكار، لماذا هي مهمة، ومثال يوضّحها.`,
+    });
+  }, []);
 
   // The live session: page cards fill in progressively; copy, download and chat read from here.
   const session = useMemo<StudySession>(
@@ -95,6 +107,7 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
   const [showExport, setShowExport] = useState(false);
   const [exportOptions, setExportOptions] = useState<ExportOptions>({ original: true, translation: true });
   const [exporting, setExporting] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
   const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
 
   const title = session.fileName.replace(/\.pdf$/i, "");
@@ -143,8 +156,12 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
     [book, session],
   );
 
-  const percent = book ? bookProgressPercent(shelf.state.progress[bookId], book.file.pages.length) : 0;
+  const percent = bookProgressPercent(
+    shelf.state.progress[progressKey],
+    book ? book.file.pages.length : selectedPageCount,
+  );
   const fontScale = shelf.state.fontScale;
+  const readPages = book ? undefined : (shelf.state.progress[progressKey]?.read ?? []);
   const cycleFont = () => {
     const next = FONT_STEPS[(FONT_STEPS.findIndex((step) => Math.abs(step - fontScale) < 0.01) + 1) % FONT_STEPS.length];
     shelf.setFontScale(next);
@@ -171,6 +188,76 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
     downloadTextFile(`${safeFileName(title || "fahimni-notes")}-fahimni.md`, buildNotesMarkdown(session));
     notify("نُزّل الشرح ملف Markdown");
   };
+
+  const handleWordDownload = async () => {
+    setExportingWord(true);
+    try {
+      const blob = await buildDocxBlob(buildNotesMarkdown(session));
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${safeFileName(title || "fahimni-notes")}-fahimni.docx`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+      notify("نُزّل ملخصك ملف Word (.docx)");
+    } catch {
+      notify("تعذّر إنشاء ملف Word. جرّب تنزيل Markdown بدلًا منه.", "error");
+    } finally {
+      setExportingWord(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const digest = buildDigest(pagesState.items, 700);
+    const link = book
+      ? `${window.location.origin}/?book=${encodeURIComponent(bookId)}#shelf`
+      : window.location.origin;
+    const shareTitle = `${title} — فَهِّمني`;
+    const shareText = [shareTitle, digest].filter(Boolean).join("\n\n");
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: shareTitle, text: shareText, url: link });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+    const ok = await copyToClipboard(`${shareText}\n\n${link}`);
+    notify(
+      ok ? "نُسخ ملخص المشاركة مع الرابط" : "تعذّر النسخ من المتصفح. جرّب تنزيل الملاحظات.",
+      ok ? "success" : "error",
+    );
+  };
+
+  // إشعار عند اكتمال الشرح: Toast دائمًا، وإشعار المتصفح إن كان مسموحًا، وعنوان التبويب إن كان مخفيًا.
+  const wasRunningRef = useRef(pagesState.running);
+  const completionNotifiedRef = useRef(false);
+  useEffect(() => {
+    const wasRunning = wasRunningRef.current;
+    wasRunningRef.current = pagesState.running;
+    if (pagesState.running) {
+      completionNotifiedRef.current = false;
+      return;
+    }
+    if (!wasRunning || completionNotifiedRef.current) return;
+    if (pagesState.total === 0 || pagesState.doneCount !== pagesState.total) return;
+    completionNotifiedRef.current = true;
+    notify(`اكتمل الشرح: ${pagesState.total} صفحة — بالتوفيق!`);
+    const body = `اكتمل شرح «${title}» — ${pagesState.total} صفحة`;
+    try {
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification("فَهِّمني", { body, icon: "/icon.svg" });
+      } else if (document.hidden) {
+        const previousTitle = document.title;
+        document.title = `✓ اكتمل الشرح — ${title}`;
+        window.addEventListener("focus", () => { document.title = previousTitle; }, { once: true });
+      }
+    } catch {
+      /* الإشعار اختياري */
+    }
+  }, [pagesState.running, pagesState.doneCount, pagesState.total, title, notify]);
 
   const handlePrint = () => {
     setPrintSignal((value) => value + 1);
@@ -211,7 +298,7 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
             )}
             <p className="hidden max-w-[20rem] truncate text-[14px] text-slate-400 sm:block" dir="auto">
               {session.fileName}
-              {book ? <span className="ms-2 text-slate-500">· {percent}%</span> : null}
+              <span className="ms-2 text-slate-500">· {percent}%</span>
             </p>
           </div>
 
@@ -242,6 +329,27 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
             <button type="button" onClick={handleDownload} className={buttonStyles("ghost", "sm", "px-2.5")} aria-label="تنزيل الشرح" title="تنزيل الشرح">
               <Download className="h-4 w-4" />
               <span className="hidden md:inline">تنزيل</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleWordDownload()}
+              disabled={exportingWord}
+              className={buttonStyles("ghost", "sm", "px-2.5")}
+              aria-label="تنزيل الملاحظات ملف Word"
+              title="تنزيل الملاحظات ملف Word (.docx)"
+            >
+              <FileText className="h-4 w-4" />
+              <span className="hidden xl:inline">{exportingWord ? "نحضّر…" : "Word"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleShare()}
+              className={buttonStyles("ghost", "sm", "px-2.5")}
+              aria-label="مشاركة ملخص الشرح"
+              title="مشاركة ملخص الشرح"
+            >
+              <Share2 className="h-4 w-4" />
+              <span className="hidden xl:inline">مشاركة</span>
             </button>
             <button type="button" onClick={() => setShowExport(true)} className={buttonStyles("ghost", "sm", "px-2.5")} aria-label="تصدير ملف مراجعة PDF" title="تصدير ملف مراجعة PDF">
               <FileDown className="h-4 w-4" />
@@ -325,6 +433,18 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
             renderPageExtras={
               book ? (item) => <BookPageTools bookId={bookId} item={item} store={shelf} onNotify={notify} /> : undefined
             }
+            readPages={readPages}
+            onToggleRead={
+              book
+                ? undefined
+                : (page) => {
+                    const wasRead = (shelf.state.progress[progressKey]?.read ?? []).includes(page);
+                    shelf.toggleRead(progressKey, page);
+                    shelf.setLastPage(progressKey, page);
+                    if (!wasRead) notify(`أنهيت الصفحة ${page}`);
+                  }
+            }
+            onAskPage={askPage}
           />
         </div>
 
@@ -346,7 +466,7 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
         ) : null}
 
         <div id="panel-cards" role="tabpanel" aria-labelledby="tab-cards" className={cn("no-print", panelClass("cards"))}>
-          <FlashcardsView session={session} cards={glossary} onNotify={notify} />
+          <FlashcardsView session={session} cards={glossary} srsScope={srsScope} onNotify={notify} />
         </div>
 
         <div id="panel-exam" role="tabpanel" aria-labelledby="tab-exam" className={panelClass("exam")}>
@@ -391,9 +511,11 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
           footerLabel={book.file.meta.title}
           loadingLabel="أقرأ الكتاب…"
           placeholder={`اسأل عن ${book.file.meta.subject}…`}
+          storageKey={`book:${bookId}`}
+          askRequest={askRequest}
         />
       ) : (
-        <ChatBar session={session} />
+        <ChatBar session={session} storageKey={lectureKey} askRequest={askRequest} />
       )}
       {exporting ? <BilingualSheet session={session} translations={translations} options={exportOptions} /> : null}
       <Toast message={toast?.message ?? null} tone={toast?.tone} onClose={closeToast} />

@@ -22,8 +22,9 @@ const config: Config = {
         sheet: "#FFFFFF",
         paper: "#EEF0F5",
         marker: { DEFAULT: "rgb(var(--mark) / <alpha-value>)", soft: "#FFF3A8" },
-        pen: { DEFAULT: "#D6372B", dark: "#A8251C" },
-        tick: { DEFAULT: "#1F8F5A", dark: "#146B42" },
+        // pen/tick/slate-600/700 مُغمّقة قليلًا لتحقيق تباين ≥ 4.5:1 على الورق الأبيض والرمادي.
+        pen: { DEFAULT: "#C83226", dark: "#A8251C" },
+        tick: { DEFAULT: "#157347", dark: "#146B42" },
         ink: {
           950: "#EEF0F5",
           900: "#F5F6FA",
@@ -51,8 +52,8 @@ const config: Config = {
           300: "#2B3858",
           400: "#46526F",
           500: "#5A667F",
-          600: "#6F7B93",
-          700: "#A4ACBF",
+          600: "#55627B",
+          700: "#5F6C84",
           800: "#CBD0DC",
           900: "#E3E6EE",
           950: "#F1F3F7",

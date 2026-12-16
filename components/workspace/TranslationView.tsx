@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Download, ImageOff, Loader2, RefreshCw } from "lucide-react";
 import { MarkdownContent } from "./MarkdownContent";
+import { AccessBlockedNotice } from "@/components/ui/AccessBlockedNotice";
 import { usePageTask } from "@/lib/usePageExplanations";
 import { TRANSLATION_LANGUAGES, translationLanguageLabel } from "@/lib/prompts";
 import type { ExtractedPage, PageExplanation, StudySession } from "@/lib/types";
@@ -142,7 +143,7 @@ function TranslationRunner({ session, overview, config, onNotify, onItemsChange 
     overview,
     initial: config.initial,
   });
-  const { items, doneCount, failedCount, total, running, fatalError } = state;
+  const { items, doneCount, failedCount, total, running, fatalError, fatalCode } = state;
 
   useEffect(() => {
     onItemsChange?.(items);
@@ -219,7 +220,12 @@ function TranslationRunner({ session, overview, config, onNotify, onItemsChange 
           </div>
         ) : null}
         {fatalError ? (
-          <p className="mt-3 border-s-2 border-pen ps-3 text-[13px] leading-6 text-pen-dark">{fatalError}</p>
+          <AccessBlockedNotice
+            className="mt-3"
+            title="توقفت الترجمة"
+            message={fatalError}
+            code={fatalCode}
+          />
         ) : null}
       </div>
 

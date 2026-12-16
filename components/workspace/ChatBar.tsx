@@ -1,5 +1,7 @@
 "use client";
 
+import { isAccessBlockCode } from "@/lib/explainClient";
+import { SITE_CONFIG } from "@/lib/siteConfig";
 import { userAiHeaders } from "@/lib/userKey";
 import {
   useCallback,
@@ -32,6 +34,7 @@ import type {
   ChatSuccessResponse,
   StudySession,
 } from "@/lib/types";
+import { buttonStyles } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 /** ما يُرسل إلى /api/chat كسياق للإجابة. */
@@ -61,10 +64,12 @@ interface ChatBarProps {
   footerLabel?: string;
   loadingLabel?: string;
   defaultExpanded?: boolean;
-  /** يحفظ المحادثة في sessionStorage بهذا المفتاح لتبقى عند التنقل بين الكتب. */
+  /** يحفظ المحادثة في localStorage بهذا المفتاح لتبقى عند إعادة التحميل والعودة لاحقًا. */
   storageKey?: string;
   mode?: StudySession["mode"];
   headerExtra?: ReactNode;
+  /** طلب خارجي (من زر «اسأل عن هذه الصفحة») بإرسال سؤال تلقائيًا. */
+  askRequest?: { id: number; question: string } | null;
 }
 
 function createId(): string {
@@ -82,11 +87,20 @@ interface StoredChat {
 function loadStored(key?: string): StoredChat {
   if (!key || typeof window === "undefined") return { messages: [], sources: {} };
   try {
-    const raw = window.sessionStorage.getItem(`fahimni:chat:${key}`);
+    const raw = window.localStorage.getItem(`fahimni:chat:${key}`);
     if (!raw) return { messages: [], sources: {} };
     const parsed = JSON.parse(raw) as Partial<StoredChat>;
+    const messages = Array.isArray(parsed.messages)
+      ? parsed.messages.filter(
+          (message): message is ChatMessage =>
+            Boolean(message) &&
+            (message.role === "user" || message.role === "assistant") &&
+            typeof message.content === "string" &&
+            typeof message.id === "string",
+        )
+      : [];
     return {
-      messages: Array.isArray(parsed.messages) ? parsed.messages.slice(-30) : [],
+      messages: messages.slice(-30),
       sources: parsed.sources && typeof parsed.sources === "object" ? parsed.sources : {},
     };
   } catch {
@@ -109,6 +123,7 @@ export function ChatBar({
   storageKey,
   mode = "simple",
   headerExtra,
+  askRequest,
 }: ChatBarProps) {
   const inline = variant === "inline";
   const initial = useMemo(() => loadStored(storageKey), [storageKey]);
@@ -117,6 +132,7 @@ export function ChatBar({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded || inline);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -144,12 +160,12 @@ export function ChatBar({
   useEffect(() => {
     if (!storageKey) return;
     try {
-      window.sessionStorage.setItem(
+      window.localStorage.setItem(
         `fahimni:chat:${storageKey}`,
         JSON.stringify({ messages: messages.slice(-30), sources: sourcesById }),
       );
     } catch {
-      // التخزين غير متاح: تبقى المحادثة في الذاكرة فقط
+      // التخزين غير متاح أو ممتلئ: تبقى المحادثة في الذاكرة فقط
     }
   }, [messages, sourcesById, storageKey]);
 
@@ -177,6 +193,7 @@ export function ChatBar({
 
       lastQuestionRef.current = question;
       setError(null);
+      setErrorCode(null);
       setLoading(true);
       setExpanded(true);
       setInput("");
@@ -237,10 +254,12 @@ export function ChatBar({
           | null;
 
         if (!response.ok || !data?.answer) {
-          throw new Error(
+          const failure = new Error(
             data?.error ||
               "تعذّر الحصول على إجابة الآن. تحقق من إعدادات مزوّد الذكاء الاصطناعي.",
-          );
+          ) as Error & { code?: string };
+          failure.code = data?.code;
+          throw failure;
         }
 
         const answerId = createId();
@@ -270,6 +289,11 @@ export function ChatBar({
         ) {
           setError("تم إلغاء الطلب. أعد المحاولة عندما تكون جاهزًا.");
         } else {
+          setErrorCode(
+            sendError instanceof Error
+              ? ((sendError as Error & { code?: string }).code ?? null)
+              : null,
+          );
           setError(
             sendError instanceof Error && sendError.message
               ? sendError.message
@@ -284,6 +308,30 @@ export function ChatBar({
     },
     [loading, messages, mode, resolveContext, selectedPages, session],
   );
+
+  /* ------------------- سؤال تلقائي من «اسأل عن هذه الصفحة» ------------------- */
+  const handledAskRef = useRef<number | null>(null);
+  const pendingAskRef = useRef<{ id: number; question: string } | null>(null);
+
+  useEffect(() => {
+    if (!askRequest || handledAskRef.current === askRequest.id) return;
+    setExpanded(true);
+    if (loading) {
+      pendingAskRef.current = askRequest;
+      return;
+    }
+    handledAskRef.current = askRequest.id;
+    void sendQuestion(askRequest.question);
+  }, [askRequest, loading, sendQuestion]);
+
+  useEffect(() => {
+    if (loading) return;
+    const pending = pendingAskRef.current;
+    if (!pending || handledAskRef.current === pending.id) return;
+    pendingAskRef.current = null;
+    handledAskRef.current = pending.id;
+    void sendQuestion(pending.question);
+  }, [loading, sendQuestion]);
 
   const handleSubmit = () => {
     if (!input.trim() || loading) return;
@@ -313,6 +361,7 @@ export function ChatBar({
     setMessages([]);
     setSourcesById({});
     setError(null);
+    setErrorCode(null);
     lastQuestionRef.current = null;
   };
 
@@ -462,6 +511,18 @@ export function ChatBar({
                 </button>
               </div>
               <p className="mt-1 text-[10px] leading-5 text-rose-100/65">{error}</p>
+              {isAccessBlockCode(errorCode) ? (
+                <a
+                  href={`https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+                    "مرحبًا، أريد تجديد اشتراكي في موقع فَهِّمني",
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonStyles("gold", "sm", "mt-2")}
+                >
+                  تجديد عبر واتساب
+                </a>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {

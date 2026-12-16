@@ -16,7 +16,7 @@ const STEPS = [
   ["#shelf", "٤. من رف الكتب اسحب كتابًا لتقرأ شرحه وتختبر نفسك."],
   ["#studio-dock", "٥. من هنا الوضع الليلي والألوان وحجم الخط."],
 ];
-const START = { night: false, theme: 0, size: 0, motion: true };
+const START = { night: true, theme: 0, size: 0, motion: true };
 const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} };
 const btn = "focus-ring grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-sheet text-slate-300 shadow-glow transition-colors hover:border-brand hover:text-brand";
 

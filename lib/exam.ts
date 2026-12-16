@@ -1,5 +1,5 @@
 import { normalizeMath } from "./latex";
-import { meaningfulLength } from "./text";
+import { meaningfulLength, splitPageText } from "./text";
 import type {
   ExamConfig,
   ExamQuestion,
@@ -27,6 +27,8 @@ const PAGE_CHAR_CAP = 4_500;
  * content (largest-remainder), so the whole lecture is covered evenly.
  */
 export function planExamChunks(pages: ExtractedPage[], config: ExamConfig): ExamChunk[] {
+  // الصفحة الأطول من PAGE_CHAR_CAP تُقسَّم لأجزاء بدل أن يُقتطع آخرها بصمت؛ رقم الصفحة يبقى نفسه
+  // حتى تُنسب الأسئلة إلى صفحتها الصحيحة.
   const usable = pages
     .filter(
       (page) =>
@@ -34,7 +36,9 @@ export function planExamChunks(pages: ExtractedPage[], config: ExamConfig): Exam
         page.pageNumber <= config.to &&
         meaningfulLength(page.text) >= 60,
     )
-    .map((page) => ({ ...page, text: page.text.slice(0, PAGE_CHAR_CAP) }));
+    .flatMap((page) =>
+      splitPageText(page.text, PAGE_CHAR_CAP).map((text) => ({ pageNumber: page.pageNumber, text })),
+    );
 
   const chunks: ExamChunk[] = [];
   let current: ExtractedPage[] = [];

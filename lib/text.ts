@@ -85,3 +85,49 @@ export function clipDocumentText(
 export function meaningfulLength(text: string): number {
   return text.replace(/\s+/g, "").length;
 }
+
+/** Maximum text sent in one /api/explain `page`/`translate` request (the server caps at 12k). */
+export const PAGE_CHUNK_CHARS = 11_000;
+
+/**
+ * Splits a long page into sequential parts that stay under the server's 12,000-char limit.
+ * Prefers line boundaries; a single huge line is cut hard so nothing is lost.
+ */
+export function splitPageText(text: string, maxChars = PAGE_CHUNK_CHARS): string[] {
+  const clean = text.replace(/\r\n?/g, "\n").trim();
+  if (clean.length <= maxChars) return clean ? [clean] : [""];
+
+  const parts: string[] = [];
+  let current = "";
+  const flush = () => {
+    if (current.trim()) parts.push(current.trim());
+    current = "";
+  };
+
+  for (const line of clean.split("\n")) {
+    if (line.length > maxChars) {
+      flush();
+      for (let index = 0; index < line.length; index += maxChars) {
+        const piece = line.slice(index, index + maxChars).trim();
+        if (piece) parts.push(piece);
+      }
+      continue;
+    }
+    if (current && current.length + 1 + line.length > maxChars) flush();
+    current = current ? `${current}\n${line}` : line;
+  }
+  flush();
+
+  // لا نترك جزءًا أخيرًا صغيرًا (قد يرفضه الخادم لأنه أقل من 20 حرفًا معنى) — نضمّه للسابق
+  // ما دام المجموع يبقى تحت سقف الخادم 12,000.
+  if (parts.length > 1) {
+    const last = parts[parts.length - 1];
+    const previous = parts[parts.length - 2];
+    if (last.length < 160 && previous.length + last.length + 1 <= 11_900) {
+      parts[parts.length - 2] = `${previous}\n${last}`;
+      parts.pop();
+    }
+  }
+
+  return parts.length ? parts : [clean];
+}

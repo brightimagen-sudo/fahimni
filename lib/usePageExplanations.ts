@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { requestExplain, ExplainRequestError } from "./explainClient";
 import { createInitialPageExplanations, parsePageOutput, cleanTranslation } from "./pages";
-import { buildDocumentText, clipDocumentText } from "./text";
+import { buildDocumentText, clipDocumentText, PAGE_CHUNK_CHARS, splitPageText } from "./text";
 import type { ExtractedPage, PageExplanation, StudySession } from "./types";
 
 const CONCURRENCY = 3;
@@ -42,8 +42,10 @@ export type RefineKind = "simpler" | "deeper" | "example" | "wrong";
 export interface PageExplanationsState {
   items: PageExplanation[];
   overview: string;
-  /** Set when every remaining page would fail the same way (bad key, wrong model...). */
+  /** Set when every remaining page would fail the same way (bad key, wrong model, expired access...). */
   fatalError: string | null;
+  /** Error code behind fatalError (e.g. ACCESS_EXPIRED) so the UI can offer the right action. */
+  fatalCode: string | null;
   doneCount: number;
   failedCount: number;
   total: number;
@@ -86,6 +88,7 @@ export function usePageTask(
   );
   const [overview, setOverview] = useState("");
   const [fatalError, setFatalError] = useState<string | null>(null);
+  const [fatalCode, setFatalCode] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const runId = 0;
 
@@ -128,47 +131,72 @@ export function usePageTask(
       const refine = refineRef.current.get(pageNumber);
       patch(pageNumber, { status: "loading", error: undefined });
 
+      // الصفحة الأطول من حد الخادم تُقسَّم لأجزاء متسلسلة بدل أن يُقتطع آخرها بصمت.
+      const parts = splitPageText(page.text, PAGE_CHUNK_CHARS);
+      const multiPart = parts.length > 1;
+      const partResults: Array<{ title: string; content: string }> = [];
       let lastError: unknown = null;
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-        if (signal.aborted) return;
-        try {
-          const raw = await requestExplain(
-            task,
-            {
-              ...(extraRef.current ?? {}),
-              mode: session.mode,
-              fileName: session.fileName,
-              pageNumber,
-              from: session.selectedFrom,
-              to: session.selectedTo,
-              pageCount: session.pageCount,
-              language: session.language,
-              text: page.text,
-              prevText: prevPage ? tail(prevPage.text, CONTEXT_CHARS) : "",
-              nextText: nextPage ? head(nextPage.text, CONTEXT_CHARS) : "",
-              overview: overviewRef.current,
-              ...(refine ? { refine: refine.kind, previous: refine.previous.slice(0, 3500) } : {}),
-            },
-            signal,
-          );
+
+      for (let partIndex = 0; partIndex < parts.length; partIndex += 1) {
+        let partDone = false;
+        for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
           if (signal.aborted) return;
-          const parsed =
-            task === "translate"
-              ? { title: "", content: cleanTranslation(raw) }
-              : parsePageOutput(raw, pageNumber);
-          if (parsed.content.length < 3) throw new ExplainRequestError("رد فارغ", { code: "INCOMPLETE_RESPONSE", status: 502 });
-          refineRef.current.delete(pageNumber);
-          patch(pageNumber, { status: "done", title: parsed.title, content: parsed.content, error: undefined });
-          return;
-        } catch (error) {
-          if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
-          lastError = error;
-          if (error instanceof ExplainRequestError && error.fatal) throw error;
-          const retryable = error instanceof ExplainRequestError ? error.retryable : true;
-          if (!retryable || attempt === MAX_ATTEMPTS - 1) break;
-          const base = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
-          await sleep(base + Math.random() * 800, signal);
+          try {
+            const raw = await requestExplain(
+              task,
+              {
+                ...(extraRef.current ?? {}),
+                mode: session.mode,
+                fileName: session.fileName,
+                pageNumber,
+                from: session.selectedFrom,
+                to: session.selectedTo,
+                pageCount: session.pageCount,
+                language: session.language,
+                text: parts[partIndex],
+                ...(multiPart ? { partIndex: partIndex + 1, partCount: parts.length } : {}),
+                prevText: prevPage ? tail(prevPage.text, CONTEXT_CHARS) : "",
+                nextText: nextPage ? head(nextPage.text, CONTEXT_CHARS) : "",
+                overview: overviewRef.current,
+                ...(refine ? { refine: refine.kind, previous: refine.previous.slice(0, 3500) } : {}),
+              },
+              signal,
+            );
+            if (signal.aborted) return;
+            const parsed =
+              task === "translate"
+                ? { title: "", content: cleanTranslation(raw) }
+                : parsePageOutput(raw, pageNumber);
+            if (parsed.content.length < 3) throw new ExplainRequestError("رد فارغ", { code: "INCOMPLETE_RESPONSE", status: 502 });
+            partResults.push(parsed);
+            partDone = true;
+            break;
+          } catch (error) {
+            if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
+            lastError = error;
+            if (error instanceof ExplainRequestError && error.fatal) throw error;
+            const retryable = error instanceof ExplainRequestError ? error.retryable : true;
+            if (!retryable || attempt === MAX_ATTEMPTS - 1) break;
+            const base = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
+            await sleep(base + Math.random() * 800, signal);
+          }
         }
+        if (!partDone) break;
+      }
+
+      if (partResults.length === parts.length) {
+        refineRef.current.delete(pageNumber);
+        const title = partResults[0]?.title || `صفحة ${pageNumber}`;
+        const content = partResults
+          .map((result, index) => {
+            if (index === 0) return result.content;
+            return task === "translate"
+              ? result.content
+              : `### تكملة الصفحة — الجزء ${index + 1} من ${parts.length}\n\n${result.content}`;
+          })
+          .join("\n\n---\n\n");
+        patch(pageNumber, { status: "done", title, content, error: undefined });
+        return;
       }
 
       if (refine) {
@@ -220,6 +248,7 @@ export function usePageTask(
       if (state.fatal && !signal.aborted) {
         const message = state.fatal.message;
         setFatalError(message);
+        setFatalCode(state.fatal.code);
         // Pages that never started are marked failed so they can be retried after fixing the cause.
         setItems((current) =>
           current.map((item) =>
@@ -238,6 +267,7 @@ export function usePageTask(
     const controller = new AbortController();
     const { signal } = controller;
     setFatalError(null);
+    setFatalCode(null);
 
     const job = async () => {
       setRunning(true);
@@ -264,6 +294,7 @@ export function usePageTask(
           if (signal.aborted) return;
           if (error instanceof ExplainRequestError && error.fatal) {
             setFatalError(error.message);
+            setFatalCode(error.code);
             setItems((current) =>
               current.map((item) =>
                 item.status === "pending" ? { ...item, status: "failed", error: error.message } : item,
@@ -299,6 +330,7 @@ export function usePageTask(
           : new AbortController();
       retryController.current = controller;
       setFatalError(null);
+      setFatalCode(null);
       setRunning(true);
       setItems((current) =>
         current.map((item) =>
@@ -340,6 +372,7 @@ export function usePageTask(
     items,
     overview,
     fatalError,
+    fatalCode,
     doneCount,
     failedCount,
     total: items.length,

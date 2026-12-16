@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, ChevronDown, FileText, ImageOff, Loader2, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  Circle,
+  FileText,
+  ImageOff,
+  Loader2,
+  MessageCircleQuestion,
+  RefreshCw,
+} from "lucide-react";
 import { MarkdownContent } from "./MarkdownContent";
 import { buttonStyles } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -21,11 +31,26 @@ interface PageCardProps {
   printSignal: number;
   onRetry: (pageNumber: number) => void;
   onRefine: (pageNumber: number, kind: RefineKind) => void;
+  /** هل أنهى الطالب قراءة هذه الصفحة؟ (للمحاضرات المرفوعة) */
+  readDone?: boolean;
+  onToggleRead?: () => void;
+  /** سؤال المساعد عن هذه الصفحة تحديدًا. */
+  onAsk?: (pageNumber: number) => void;
   extras?: ReactNode;
 }
 
 /** One sheet per PDF page: the page number sits in the red margin, the notes to its side. */
-export function PageCard({ item, source, printSignal, onRetry, onRefine, extras }: PageCardProps) {
+export function PageCard({
+  item,
+  source,
+  printSignal,
+  onRetry,
+  onRefine,
+  readDone = false,
+  onToggleRead,
+  onAsk,
+  extras,
+}: PageCardProps) {
   const [open, setOpen] = useState(true);
   const [showSource, setShowSource] = useState(false);
   const contentId = `page-content-${item.pageNumber}`;
@@ -146,7 +171,33 @@ export function PageCard({ item, source, printSignal, onRetry, onRefine, extras 
                 </p>
               ) : null}
 
-              <div className="no-print mt-4 flex flex-wrap gap-2" role="group" aria-label={`تحسين شرح الصفحة ${item.pageNumber}`}>
+              <div className="no-print mt-4 flex flex-wrap gap-2" role="group" aria-label={`أدوات وتحسين شرح الصفحة ${item.pageNumber}`}>
+                {onToggleRead ? (
+                  <button
+                    type="button"
+                    onClick={onToggleRead}
+                    aria-pressed={readDone}
+                    className={cn(
+                      "focus-ring inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13.5px] transition-colors",
+                      readDone
+                        ? "border-tick bg-[#E6F4EC] text-[#0F5132]"
+                        : "border-white/20 bg-sheet text-slate-300 hover:border-brand hover:text-white",
+                    )}
+                  >
+                    {readDone ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
+                    {readDone ? "أنهيت هذه الصفحة" : "أنهيت الصفحة"}
+                  </button>
+                ) : null}
+                {onAsk ? (
+                  <button
+                    type="button"
+                    onClick={() => onAsk(item.pageNumber)}
+                    className="focus-ring inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-sheet px-3 py-1.5 text-[13.5px] text-slate-300 transition-colors hover:border-brand hover:text-white"
+                  >
+                    <MessageCircleQuestion className="h-4 w-4" />
+                    اسأل عن هذه الصفحة
+                  </button>
+                ) : null}
                 {REFINE_ACTIONS.map((action) => (
                   <button
                     key={action.kind}

@@ -23,6 +23,13 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     } catch {
       return jsonError("كتاب غير موجود.", 404, "NOT_FOUND");
     }
+    try {
+      if (JSON.parse(raw)?.meta?.hidden === true) {
+        return jsonError("كتاب غير موجود.", 404, "NOT_FOUND");
+      }
+    } catch {
+      // ملف تالف؟ يُترك للفهرس ليتجاهله.
+    }
     return new NextResponse(raw, {
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store" },
     });

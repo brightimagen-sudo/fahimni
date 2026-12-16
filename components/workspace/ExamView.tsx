@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, Loader2, Printer, RotateCcw, X } from "lucide-react";
 import { MarkdownContent } from "./MarkdownContent";
-import { ExplainRequestError, requestExplain } from "@/lib/explainClient";
+import { AccessBlockedNotice } from "@/components/ui/AccessBlockedNotice";
+import { ExplainRequestError, isAccessBlockCode, requestExplain } from "@/lib/explainClient";
 import { chunkText, mergeExam, parseExamResponse, planExamChunks } from "@/lib/exam";
 import type {
   ExamConfig,
@@ -51,6 +52,7 @@ export function ExamView({ session, onReviewPages, preset, onFinish }: ExamViewP
   const [status, setStatus] = useState<Status>("idle");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   /** mcq/tf: chosen option index. short: 1 = marked correct, 0 = marked wrong */
@@ -79,6 +81,7 @@ export function ExamView({ session, onReviewPages, preset, onFinish }: ExamViewP
     const chunks = planExamChunks(session.pages, config);
 
     setError(null);
+    setErrorCode(null);
     setWarning(null);
     setQuestions([]);
     setAnswers({});
@@ -96,6 +99,7 @@ export function ExamView({ session, onReviewPages, preset, onFinish }: ExamViewP
     const queue = chunks.map((chunk, index) => ({ chunk, index }));
     let failed = 0;
     let fatal: string | null = null;
+    let fatalCode: string | null = null;
 
     const worker = async () => {
       while (!signal.aborted && !fatal) {
@@ -125,6 +129,7 @@ export function ExamView({ session, onReviewPages, preset, onFinish }: ExamViewP
             if (signal.aborted || (caught instanceof DOMException && caught.name === "AbortError")) return;
             if (caught instanceof ExplainRequestError && caught.fatal) {
               fatal = caught.message;
+              fatalCode = caught.code;
               return;
             }
             const retryable = caught instanceof ExplainRequestError ? caught.retryable : true;
@@ -144,6 +149,7 @@ export function ExamView({ session, onReviewPages, preset, onFinish }: ExamViewP
 
     if (fatal) {
       setError(fatal);
+      setErrorCode(fatalCode);
       setStatus("idle");
       return;
     }
@@ -301,10 +307,20 @@ export function ExamView({ session, onReviewPages, preset, onFinish }: ExamViewP
         </div>
 
         {error ? (
-          <p className="mt-4 flex items-start gap-2 border-s-2 border-pen ps-3 text-[14px] leading-7 text-pen-dark" role="alert">
-            <AlertTriangle className="mt-1.5 h-4 w-4 shrink-0" />
-            {error}
-          </p>
+          isAccessBlockCode(errorCode) ? (
+            <AccessBlockedNotice
+              className="mt-4"
+              title="توقف إنشاء الامتحان"
+              message={error}
+              code={errorCode}
+              onRetry={() => void generate()}
+            />
+          ) : (
+            <p className="mt-4 flex items-start gap-2 border-s-2 border-pen ps-3 text-[14px] leading-7 text-pen-dark" role="alert">
+              <AlertTriangle className="mt-1.5 h-4 w-4 shrink-0" />
+              {error}
+            </p>
+          )
         ) : null}
         {warning ? <p className="mt-4 text-[13px] leading-6 text-slate-500">{warning}</p> : null}
       </section>

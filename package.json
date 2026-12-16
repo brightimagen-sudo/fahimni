@@ -13,6 +13,8 @@
     "prebuild": "node scripts/copy-pdf-assets.mjs || echo skipped-pdf-assets; node scripts/build-library-index.mjs",
     "build": "next build",
     "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx tests/run.ts",
     "library:index": "node scripts/build-library-index.mjs",
     "library:check": "node scripts/build-library-index.mjs --strict",
     "library:add": "tsx scripts/library/cli.ts add",

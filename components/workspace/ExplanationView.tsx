@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { CheckCircle2, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { PageCard } from "./PageCard";
 import { PageNav } from "./PageNav";
-import { InlineAlert } from "@/components/ui/InlineAlert";
+import { AccessBlockedNotice } from "@/components/ui/AccessBlockedNotice";
 import { getStudyMode } from "@/lib/modes";
 import type { PageExplanationsState } from "@/lib/usePageExplanations";
 import type { ExtractedPage, StudySession } from "@/lib/types";
@@ -19,10 +19,24 @@ interface ExplanationViewProps {
   renderPageExtras?: (item: import("@/lib/types").PageExplanation) => ReactNode;
   /** Replaces the lecture header (mode / page range) with a custom one for books. */
   heading?: ReactNode;
+  /** صفحات أنهى الطالب قراءتها (للمحاضرات المرفوعة). */
+  readPages?: number[];
+  onToggleRead?: (pageNumber: number) => void;
+  /** إرسال سؤال سريع عن صفحة معينة إلى الشات. */
+  onAskPage?: (pageNumber: number) => void;
 }
 
-export function ExplanationView({ session, printSignal, pagesState, renderPageExtras, heading }: ExplanationViewProps) {
-  const { items, doneCount, failedCount, total, running, fatalError } = pagesState;
+export function ExplanationView({
+  session,
+  printSignal,
+  pagesState,
+  renderPageExtras,
+  heading,
+  readPages,
+  onToggleRead,
+  onAskPage,
+}: ExplanationViewProps) {
+  const { items, doneCount, failedCount, total, running, fatalError, fatalCode } = pagesState;
   const percent = total ? Math.round((doneCount / total) * 100) : 100;
   const allDone = total > 0 && doneCount === total;
   const mode = getStudyMode(session.mode);
@@ -33,6 +47,8 @@ export function ExplanationView({ session, printSignal, pagesState, renderPageEx
     for (const page of session.pages) map.set(page.pageNumber, page);
     return map;
   }, [session.pages]);
+
+  const readCount = readPages ? items.filter((item) => readPages.includes(item.pageNumber)).length : null;
 
   return (
     <div className="print-area">
@@ -70,6 +86,7 @@ export function ExplanationView({ session, printSignal, pagesState, renderPageEx
                 : running
                   ? `نشرح الصفحات واحدة تلو الأخرى: ${doneCount} من ${total}`
                   : `شُرحت ${doneCount} من ${total} صفحة`}
+              {readCount !== null ? ` · أنهيت ${readCount} من ${total} صفحة` : ""}
             </span>
             <span className="font-display text-[1.1rem] text-slate-500" dir="ltr">
               {percent}%
@@ -93,9 +110,12 @@ export function ExplanationView({ session, printSignal, pagesState, renderPageEx
         </div>
 
         {fatalError ? (
-          <InlineAlert tone="error" title="توقف الشرح" className="mt-4">
-            {fatalError}
-          </InlineAlert>
+          <AccessBlockedNotice
+            className="mt-4"
+            title="توقف الشرح"
+            message={fatalError}
+            code={fatalCode}
+          />
         ) : null}
       </section>
 
@@ -110,6 +130,9 @@ export function ExplanationView({ session, printSignal, pagesState, renderPageEx
               printSignal={printSignal}
               onRetry={pagesState.retryPage}
               onRefine={pagesState.refinePage}
+              readDone={readPages ? readPages.includes(item.pageNumber) : undefined}
+              onToggleRead={onToggleRead ? () => onToggleRead(item.pageNumber) : undefined}
+              onAsk={onAskPage}
               extras={renderPageExtras?.(item)}
             />
           ))}

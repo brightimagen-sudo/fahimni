@@ -56,6 +56,8 @@ export interface BookMeta {
   addedAt: string;
   /** كتاب تجريبي يظهر عليه وسم «نموذج». */
   sample?: boolean;
+  /** مخفي من الرف والبحث (يُدار من لوحة الأدمن) — يبقى الملف في المستودع. */
+  hidden?: boolean;
   sourceLang: BookSourceLang;
   /** أسئلة مقترحة للشات تحت الكتاب. */
   suggestedQuestions: string[];

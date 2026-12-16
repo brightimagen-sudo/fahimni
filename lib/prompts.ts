@@ -132,6 +132,9 @@ export interface PagePromptInput {
   overview?: string;
   refine?: string;
   previous?: string;
+  /** 1-based index when a very long page is split into sequential parts. */
+  partIndex?: number;
+  partCount?: number;
 }
 
 const REFINE_INSTRUCTIONS: Record<string, string> = {
@@ -173,6 +176,10 @@ export function buildPageUserPrompt(input: PagePromptInput): string {
 ${context.length ? `${context.join("\n\n")}\n\n` : ""}${
     input.refine && REFINE_INSTRUCTIONS[input.refine]
       ? `## طلب إعادة الشرح\n${REFINE_INSTRUCTIONS[input.refine]}\n\n### الشرح السابق (للمقارنة فقط)\n${safeText((input.previous ?? "").trim())}\n\n`
+      : ""
+  }${
+    input.partCount && input.partCount > 1
+      ? `ملاحظة: الصفحة طويلة جدًا وقُسّمت إلى ${input.partCount} أجزاء متسلسلة، وهذا الجزء ${input.partIndex ?? 1}. اشرح محتوى هذا الجزء فقط كاملًا بنفس الصيغة، ولا تكرر ما سبق ولا تكتب ملاحظات عن التقسيم.\n\n`
       : ""
   }اشرح الآن **الصفحة ${input.pageNumber} فقط** بالصيغة الإلزامية، ويبدأ ردك بسطر «العنوان:».
 
@@ -298,6 +305,8 @@ export function buildTranslateUserPrompt(input: {
   overview?: string;
   prevText?: string;
   nextText?: string;
+  partIndex?: number;
+  partCount?: number;
 }): string {
   const context: string[] = [];
   if (input.overview?.trim()) {
@@ -313,7 +322,11 @@ export function buildTranslateUserPrompt(input: {
   return `الملف: ${input.fileName}
 رقم الصفحة: ${input.pageNumber}
 
-${context.length ? `${context.join("\n\n")}\n\n` : ""}ترجم **الصفحة ${input.pageNumber} فقط**:
+${context.length ? `${context.join("\n\n")}\n\n` : ""}${
+    input.partCount && input.partCount > 1
+      ? `ملاحظة: الصفحة طويلة جدًا وقُسّمت إلى ${input.partCount} أجزاء متسلسلة، وهذا الجزء ${input.partIndex ?? 1}. ترجم محتوى هذا الجزء فقط ترجمة كاملة بنفس البنية، دون تكرار أو ملاحظات عن التقسيم.\n\n`
+      : ""
+  }ترجم **الصفحة ${input.pageNumber} فقط**:
 
 <<<بداية_الصفحة>>>
 ${safeText(input.text)}

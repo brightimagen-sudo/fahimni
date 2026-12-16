@@ -126,6 +126,7 @@ async function main() {
       continue;
     }
     const meta = file.meta;
+    if (meta.hidden === true) continue; // مخفي من لوحة الأدمن — لا يظهر على الرف ولا في البحث
     if (ids.has(meta.id)) {
       warn(`${name}: المعرّف ${meta.id} مكرر`);
       continue;
