@@ -70,11 +70,18 @@ export function PointsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
     const onChange = () => void refresh();
+    // عند تغيّر الصلاحية (شهر مجاني/باقة خدمات) نغلق المحفظة ونحدّث الملخص بعد إعادة الفحص.
+    const onAccessChanged = () => {
+      setIsOpen(false);
+      void refresh();
+    };
     window.addEventListener("fahimni:points-changed", onChange);
     window.addEventListener("focus", onChange);
+    window.addEventListener("fahimni:access-changed", onAccessChanged);
     return () => {
       window.removeEventListener("fahimni:points-changed", onChange);
       window.removeEventListener("focus", onChange);
+      window.removeEventListener("fahimni:access-changed", onAccessChanged);
     };
   }, [refresh]);
 
