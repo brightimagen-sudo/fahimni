@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { KeyRound, Loader2, LogOut, MessageCircle, RefreshCw } from "lucide-react";
-import { Brand } from "@/components/ui/Brand";
-import { SITE_CONFIG } from "@/lib/siteConfig";
-import { buttonStyles, inputStyles } from "@/lib/ui";
-import { accessHeaders, clearAccessCode, loadAccessCode, saveAccessCode } from "@/lib/userKey";
+import { Loader2, LogOut, RefreshCw } from "lucide-react";
+import { WelcomePage } from "@/components/welcome/WelcomePage";
+import { buttonStyles } from "@/lib/ui";
+import { accessHeaders, clearAccessCode, getDeviceId, loadAccessCode, saveAccessCode } from "@/lib/userKey";
 
 type Phase = "checking" | "locked" | "granted" | "offline";
 
@@ -40,6 +39,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [trialBusy, setTrialBusy] = useState(false);
+  const [trialMessage, setTrialMessage] = useState<string | null>(null);
 
   const check = useCallback(async () => {
     const saved = loadAccessCode();
@@ -118,10 +119,46 @@ export function AccessGate({ children }: { children: ReactNode }) {
     }
   };
 
+  /** يبدأ تجربة مجانية محدودة: الخادم ينشئ مفتاحًا مؤقتًا (24 ساعة + حد طلبات) ونحفظه هنا. */
+  const startTrial = async () => {
+    setTrialBusy(true);
+    setTrialMessage(null);
+    try {
+      const response = await fetch("/api/trial/start", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", "x-device-id": getDeviceId() },
+        body: "{}",
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        code?: string;
+        expiresAt?: string;
+        daysLeft?: number;
+        error?: string;
+      };
+      if (response.ok && data.ok && typeof data.code === "string") {
+        saveAccessCode(data.code);
+        setDraft(data.code);
+        setDaysLeft(typeof data.daysLeft === "number" ? data.daysLeft : 1);
+        setMessage(null);
+        setPhase("granted");
+        window.scrollTo(0, 0);
+      } else {
+        setTrialMessage(data.error ?? "تعذّر بدء التجربة المجانية الآن. أعد المحاولة.");
+      }
+    } catch {
+      setTrialMessage("تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.");
+    } finally {
+      setTrialBusy(false);
+    }
+  };
+
   const logout = () => {
     clearAccessCode();
     setDraft("");
     setMessage(null);
+    setTrialMessage(null);
     setPhase("locked");
   };
 
@@ -201,74 +238,20 @@ export function AccessGate({ children }: { children: ReactNode }) {
     );
   }
 
-  const waLink = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-    "مرحبًا، أريد الاشتراك في موقع فَهِّمني",
-  )}`;
-
+  // أول زيارة (أو مفتاح منتهٍ/غير صالح): الواجهة التعريفية العامة قبل أي خدمات.
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <Brand size="lg" />
-          <p className="mt-3 text-[14.5px] leading-7 text-slate-400">
-            مكتبة مواد جامعية مع مساعد ذكاء اصطناعي يشرح ويترجم ويختبرك.
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-white/10 bg-sheet p-6 shadow-sm">
-          <label htmlFor="access-code" className="mb-2 flex items-center gap-2 text-[14px] font-medium text-white">
-            <KeyRound className="h-4 w-4 text-brand" />
-            مفتاح الاشتراك
-          </label>
-          <input
-            id="access-code"
-            dir="ltr"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") void submit();
-            }}
-            placeholder="FHM-XXXX-XXXX-XXXX"
-            className={`${inputStyles} text-center tracking-wider`}
-          />
-          {message ? (
-            <p role="alert" className="mt-3 text-[13.5px] leading-6 text-pen-dark">
-              {message}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => void submit()}
-            disabled={busy}
-            className={buttonStyles("primary", "lg", "mt-4 w-full")}
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            دخول
-          </button>
-        </div>
-
-        <div className="mt-5 rounded-xl border border-white/10 bg-sheet/70 p-5 text-center">
-          <p className="text-[14px] font-medium text-white">ما عندك مفتاح؟</p>
-          <p className="mt-2 text-sm font-semibold text-pen-dark">عرض لفترة محدودة</p>
-          <p className="mt-1 text-white">
-            <s className="text-slate-400 decoration-pen decoration-2"><span className="sr-only">بدل </span>{SITE_CONFIG.oldPriceText}</s>{" "}
-            <strong className="hl text-2xl">{SITE_CONFIG.priceText}</strong>
-          </p>
-          <p className="mt-2 text-[13.5px] leading-6 text-slate-400">{SITE_CONFIG.paymentHint}</p>
-          <a
-            href={waLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonStyles("gold", "md", "mt-3")}
-          >
-            <MessageCircle className="h-4 w-4" />
-            تواصل عبر واتساب
-          </a>
-        </div>
-      </div>
-    </main>
+    <WelcomePage
+      draft={draft}
+      onDraftChange={(value) => {
+        setDraft(value);
+        if (message) setMessage(null);
+      }}
+      onLogin={() => void submit()}
+      loginBusy={busy}
+      loginMessage={message}
+      onStartTrial={() => void startTrial()}
+      trialBusy={trialBusy}
+      trialMessage={trialMessage}
+    />
   );
 }
