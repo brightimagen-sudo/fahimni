@@ -25,6 +25,7 @@ import { StudyModePicker } from "@/components/upload/StudyModePicker";
 import { PageRangePicker } from "@/components/upload/PageRangePicker";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { GENERATION_STEPS, getStudyMode } from "@/lib/modes";
+import { effortLabel } from "@/lib/aiOptions";
 import { loadUserAi, type UserAiSettings } from "@/lib/userKey";
 import { PdfExtractionError } from "@/lib/pdf";
 import { ACCEPT_ATTR, extractAnyFile, fileKind } from "@/lib/extract";
@@ -110,14 +111,7 @@ export function Uploader({
       : userAi?.provider === "experiential"
         ? "Experiential Labs"
         : "OpenAI-compatible";
-  const userEffortLabel =
-    userAi?.reasoning === "low"
-      ? "خفيف"
-      : userAi?.reasoning === "medium"
-        ? "متوسط"
-        : userAi?.reasoning === "high"
-          ? "قوي"
-          : "تلقائي";
+  const userEffortLabel = effortLabel(userAi?.reasoning ?? "");
 
   const parsedFrom = Number.parseInt(from, 10);
   const parsedTo = Number.parseInt(to, 10);

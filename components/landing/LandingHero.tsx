@@ -3,6 +3,7 @@
 import { Uploader } from "@/components/upload/Uploader";
 import { ApiKeyPanel } from "@/components/upload/ApiKeyPanel";
 import { ExperientialKeyPanel } from "@/components/upload/ExperientialKeyPanel";
+import { ModelSettingsBar } from "@/components/upload/ModelSettingsBar";
 import type { ProviderStatus, StudySession } from "@/lib/types";
 
 interface LandingHeroProps {
@@ -34,9 +35,16 @@ export function LandingHero({ providerStatus, checkingProvider, onComplete }: La
           />
         </div>
 
-        <div className="mt-4 grid gap-4">
-          <ApiKeyPanel serverConfigured={Boolean(providerStatus?.configured)} />
-          <ExperientialKeyPanel />
+        {/* لوحة الموديل أولًا في الأعلى، ثم المفاتيح في مكان قريب ومستقل */}
+        <div className="mt-6 grid gap-5">
+          <ModelSettingsBar />
+          <section aria-labelledby="ai-keys-title" className="grid gap-4">
+            <h2 id="ai-keys-title" className="px-1 text-[14px] font-semibold text-slate-300">
+              مفاتيح الذكاء الاصطناعي
+            </h2>
+            <ApiKeyPanel serverConfigured={Boolean(providerStatus?.configured)} />
+            <ExperientialKeyPanel />
+          </section>
         </div>
       </div>
     </section>

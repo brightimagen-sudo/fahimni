@@ -76,6 +76,53 @@ export function clearUserAi(): void {
 }
 
 /* ------------------------------------------------------------------ */
+/*  اختيار الموديل وقوة التفكير (يُختار قبل المفتاح ويُطبَّق مع Experiential) */
+/* ------------------------------------------------------------------ */
+export interface ModelPrefs {
+  model: string;
+  reasoning: ReasoningEffort;
+}
+
+const MODEL_PREFS_KEY = "fahimni:model-prefs";
+const EMPTY_MODEL_PREFS: ModelPrefs = { model: "", reasoning: "" };
+
+export function loadModelPrefs(): ModelPrefs {
+  if (typeof window === "undefined") return EMPTY_MODEL_PREFS;
+  try {
+    const raw = window.localStorage.getItem(MODEL_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ModelPrefs>;
+      return {
+        model: typeof parsed.model === "string" ? parsed.model.trim() : "",
+        reasoning: normalizeReasoning(parsed.reasoning),
+      };
+    }
+    // ترحيل: الإصدار السابق كان يحفظ الموديل وقوة التفكير داخل بيانات المفتاح فقط
+    const legacy = loadUserAi();
+    if (legacy.apiKey && legacy.provider === "experiential") {
+      return { model: legacy.model, reasoning: legacy.reasoning };
+    }
+  } catch {
+    /* ignore */
+  }
+  return EMPTY_MODEL_PREFS;
+}
+
+export function saveModelPrefs(prefs: ModelPrefs): void {
+  try {
+    window.localStorage.setItem(
+      MODEL_PREFS_KEY,
+      JSON.stringify({
+        model: prefs.model.trim(),
+        reasoning: normalizeReasoning(prefs.reasoning),
+      }),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /*  مفتاح الاشتراك + معرّف الجهاز                                       */
 /* ------------------------------------------------------------------ */
 const ACCESS_STORAGE = "fahimni:access-code";
