@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ALargeSmall, ArrowRight, Copy, Download, FileDown, FileText, Printer, RotateCcw, Share2, X } from "lucide-react";
 import { Brand } from "@/components/ui/Brand";
 import { Toast, type ToastTone } from "@/components/ui/Toast";
+import { canUsePointService, useEntitlement } from "@/components/access/EntitlementContext";
+import { PointsButton } from "@/components/points/PointsButton";
+import { PointsTracker } from "@/components/points/PointsTracker";
 import { ExplanationView } from "./ExplanationView";
 import { TranslationView } from "./TranslationView";
 import { ExamView } from "./ExamView";
@@ -67,8 +70,29 @@ interface WorkspaceProps {
 }
 
 export function Workspace({ session: initialSession, onReset, book }: WorkspaceProps) {
-  const pagesState = usePageExplanations(initialSession, book?.file.overview);
+  const entitlement = useEntitlement();
+  const allowExplain = canUsePointService(entitlement, "explain");
+  const allowSummary = canUsePointService(entitlement, "summary");
+  const allowTranslation = canUsePointService(entitlement, "translation");
+  const allowExam = canUsePointService(entitlement, "exam");
+  const allowChat = canUsePointService(entitlement, "chat");
+  const explainSelected = initialSession.mode === "exam" ? allowSummary : allowExplain;
+  const allowCards = allowExplain || allowSummary;
+  const autoExplain = Boolean(book) || explainSelected;
+
+  const pagesState = usePageExplanations(initialSession, book?.file.overview, { auto: autoExplain });
   const shelf = useShelfState();
+  const tabs = useMemo(() => {
+    if (book) return BOOK_TABS;
+    if (entitlement.mode === "full") return TABS;
+    return TABS.filter((item) => {
+      if (item.id === "explanation") return explainSelected;
+      if (item.id === "translation") return allowTranslation;
+      if (item.id === "cards") return allowCards;
+      if (item.id === "exam") return allowExam;
+      return item.id === "source";
+    });
+  }, [book, entitlement.mode, explainSelected, allowTranslation, allowCards, allowExam]);
   const bookId = book?.file.meta.id ?? "";
   /** مفتاح ثابت للمحاضرة المرفوعة (نفس التبويب/الملف/النطاق => نفس المعرّف) لتتبّع التقدم والبطاقات والدردشة. */
   const lectureKey = useMemo(() => `lecture:${lectureId(initialSession)}`, [initialSession]);
@@ -100,7 +124,11 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
     return () => window.clearTimeout(timer);
   }, [session, pagesState.items, book]);
 
-  const [tab, setTab] = useState<WorkspaceTab>(book?.initialTab ?? "explanation");
+  const [tab, setTab] = useState<WorkspaceTab>(() => {
+    const preferred = book?.initialTab ?? "explanation";
+    return tabs.some((item) => item.id === preferred) ? preferred : tabs[0]?.id ?? "explanation";
+  });
+  const [examResult, setExamResult] = useState<{ correct: number; total: number } | null>(null);
   const [printSignal, setPrintSignal] = useState(0);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [translations, setTranslations] = useState<PageExplanation[]>([]);
@@ -118,7 +146,6 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
   }, []);
   const closeToast = useCallback(() => setToast(null), []);
 
-  const tabs = book ? BOOK_TABS : TABS;
   const readyTranslations = useMemo(
     () => (book ? bookTranslations(book.file, initialSession) : undefined),
     [book, initialSession],
@@ -303,6 +330,7 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
           </div>
 
           <div className="flex items-center gap-1">
+            <PointsButton className="me-1" />
             {book ? (
               <>
                 <FocusTimer
@@ -398,6 +426,7 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-4xl px-4 pb-44 pt-6 sm:px-6">
+        {!book ? <PointsTracker session={initialSession} examResult={examResult} onNotify={notify} /> : null}
         {book ? (
           <div id="panel-summary" role="tabpanel" aria-labelledby="tab-summary" className={panelClass("summary")}>
             <BookSummaryView
@@ -474,12 +503,27 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
             session={initialSession}
             printSignal={printSignal}
             preset={quiz && quiz.length > 0 ? quiz : undefined}
-            onFinish={book ? ({ correct, total }) => shelf.recordQuiz(bookId, correct, total) : undefined}
-            onReviewPages={(pages) => {
-              pages.forEach((page) => pagesState.refinePage(page, "simpler"));
-              setTab("explanation");
-              notify("نعيد شرح الصفحات التي أخطأت فيها بشكل أبسط");
-            }}
+            onFinish={
+              book
+                ? ({ correct, total }) => shelf.recordQuiz(bookId, correct, total)
+                : ({ correct, total }) =>
+                    setExamResult((previous) => {
+                      // نحفظ أفضل نتيجة؛ النجاح مرة واحدة يكفي لجمع النقاط (إن كانت بقية الشروط مكتملة).
+                      if (!previous) return { correct, total };
+                      return correct * previous.total >= previous.correct * total
+                        ? { correct, total }
+                        : previous;
+                    })
+            }
+            onReviewPages={
+              explainSelected
+                ? (pages) => {
+                    pages.forEach((page) => pagesState.refinePage(page, "simpler"));
+                    setTab("explanation");
+                    notify("نعيد شرح الصفحات التي أخطأت فيها بشكل أبسط");
+                  }
+                : undefined
+            }
           />
         </div>
 
@@ -501,22 +545,24 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
         </div>
       </main>
 
-      {book ? (
-        <ChatBar
-          session={session}
-          resolveContext={resolveBookChat}
-          suggestions={[...book.file.meta.suggestedQuestions.slice(0, 4), "لخّص لي هذه الصفحة التي أقرؤها"].slice(0, 6)}
-          title={`اسأل عن «${book.file.meta.title}»`}
-          welcome="أجيبك من صفحات هذا الكتاب وأذكر رقم الصفحة. اسأل عن فكرة غامضة أو مثال أو ما قد يأتي في الامتحان."
-          footerLabel={book.file.meta.title}
-          loadingLabel="أقرأ الكتاب…"
-          placeholder={`اسأل عن ${book.file.meta.subject}…`}
-          storageKey={`book:${bookId}`}
-          askRequest={askRequest}
-        />
-      ) : (
-        <ChatBar session={session} storageKey={lectureKey} askRequest={askRequest} />
-      )}
+      {allowChat ? (
+        book ? (
+          <ChatBar
+            session={session}
+            resolveContext={resolveBookChat}
+            suggestions={[...book.file.meta.suggestedQuestions.slice(0, 4), "لخّص لي هذه الصفحة التي أقرؤها"].slice(0, 6)}
+            title={`اسأل عن «${book.file.meta.title}»`}
+            welcome="أجيبك من صفحات هذا الكتاب وأذكر رقم الصفحة. اسأل عن فكرة غامضة أو مثال أو ما قد يأتي في الامتحان."
+            footerLabel={book.file.meta.title}
+            loadingLabel="أقرأ الكتاب…"
+            placeholder={`اسأل عن ${book.file.meta.subject}…`}
+            storageKey={`book:${bookId}`}
+            askRequest={askRequest}
+          />
+        ) : (
+          <ChatBar session={session} storageKey={lectureKey} askRequest={askRequest} />
+        )
+      ) : null}
       {exporting ? <BilingualSheet session={session} translations={translations} options={exportOptions} /> : null}
       <Toast message={toast?.message ?? null} tone={toast?.tone} onClose={closeToast} />
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { GraduationCap, History, LibraryBig, UploadCloud, type LucideIcon } from "lucide-react";
 import { Brand } from "@/components/ui/Brand";
+import { PointsButton } from "@/components/points/PointsButton";
 import { buttonStyles } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -204,26 +205,29 @@ export function SiteHeader() {
             <TopNav items={items} active={active} onJump={jumpTo} />
           </div>
 
-          <AnimatePresence initial={false}>
-            {awayFromUpload ? (
-              <motion.a
-                key="upload-cta"
-                href="#uploader"
-                onClick={(event) => {
-                  event.preventDefault();
-                  jumpTo(FIRST_ID);
-                }}
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.18 }}
-                className={buttonStyles("primary", "sm")}
-              >
-                <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                ارفع محاضرة
-              </motion.a>
-            ) : null}
-          </AnimatePresence>
+          <div className="flex items-center gap-2">
+            <PointsButton />
+            <AnimatePresence initial={false}>
+              {awayFromUpload ? (
+                <motion.a
+                  key="upload-cta"
+                  href="#uploader"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    jumpTo(FIRST_ID);
+                  }}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                  className={buttonStyles("primary", "sm")}
+                >
+                  <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                  ارفع محاضرة
+                </motion.a>
+              ) : null}
+            </AnimatePresence>
+          </div>
         </div>
       </header>
       <BottomNav items={items} active={active} onJump={jumpTo} />

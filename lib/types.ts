@@ -36,6 +36,10 @@ export interface StudySession extends StudyDocument {
   generatedAt: string;
   truncated: boolean;
   pageExplanations: PageExplanation[];
+  /** بصمة SHA-256 لبايتات الملف الأصلي — لنظام «نقاط فَهِّمني» (اختيارية للمحاضرات القديمة). */
+  fileHash?: string;
+  /** بصمة SHA-256 لنص كل الصفحات بعد التطبيع — تمنع إعادة استخدام نفس المحتوى باسم جديد. */
+  textHash?: string;
 }
 
 export interface ChatMessage {

@@ -3,16 +3,23 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Loader2, LogOut, RefreshCw } from "lucide-react";
 import { WelcomePage } from "@/components/welcome/WelcomePage";
+import { EntitlementProvider, FULL_ENTITLEMENT, type EntitlementState } from "./EntitlementContext";
+import { ExpiredAccountPage } from "@/components/points/ExpiredAccountPage";
+import { PointsPanel } from "@/components/points/PointsPanel";
+import { PointsProvider } from "@/components/points/PointsProvider";
+import { normalizePointServices, pointServiceLabel, type PointServiceId } from "@/lib/points";
 import { buttonStyles } from "@/lib/ui";
 import { accessHeaders, clearAccessCode, getDeviceId, loadAccessCode, saveAccessCode } from "@/lib/userKey";
 
-type Phase = "checking" | "locked" | "granted" | "offline";
+type Phase = "checking" | "locked" | "granted" | "offline" | "expired";
 
 interface VerifyResult {
   ok: boolean;
   daysLeft?: number;
   error?: string;
   code?: string;
+  mode?: "full" | "services";
+  services?: PointServiceId[];
 }
 
 async function verify(code: string): Promise<VerifyResult> {
@@ -22,13 +29,27 @@ async function verify(code: string): Promise<VerifyResult> {
     headers: { "Content-Type": "application/json", ...accessHeaders(code) },
     body: "{}",
   });
-  let data: { ok?: boolean; daysLeft?: number; error?: string; code?: string } = {};
+  let data: {
+    ok?: boolean;
+    daysLeft?: number;
+    error?: string;
+    code?: string;
+    mode?: "full" | "services";
+    services?: unknown;
+  } = {};
   try {
     data = await response.json();
   } catch {
     /* ignore */
   }
-  if (response.ok && data.ok) return { ok: true, daysLeft: data.daysLeft };
+  if (response.ok && data.ok) {
+    return {
+      ok: true,
+      daysLeft: data.daysLeft,
+      mode: data.mode === "services" ? "services" : "full",
+      services: normalizePointServices(data.services),
+    };
+  }
   if (response.status >= 500) throw new Error("server");
   return { ok: false, error: data.error ?? "تعذّر التحقق من المفتاح.", code: data.code };
 }
@@ -41,28 +62,37 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [trialBusy, setTrialBusy] = useState(false);
   const [trialMessage, setTrialMessage] = useState<string | null>(null);
+  const [entitlement, setEntitlement] = useState<EntitlementState>(FULL_ENTITLEMENT);
 
-  const check = useCallback(async () => {
+  const check = useCallback(async (options?: { silent?: boolean }) => {
     const saved = loadAccessCode();
     if (!saved) {
-      setPhase("locked");
+      if (!options?.silent) setPhase("locked");
       return;
     }
-    setPhase("checking");
+    if (!options?.silent) setPhase("checking");
     try {
       const result = await verify(saved);
       if (result.ok) {
         setDaysLeft(result.daysLeft ?? null);
+        setEntitlement({ mode: result.mode ?? "full", services: result.services ?? [] });
+        setMessage(null);
         setPhase("granted");
+      } else if (result.code === "ACCESS_EXPIRED") {
+        // المفتاح صالح لكن الاشتراك منتهٍ — نعرض صفحة النقاط والتجديد بدل ما نضيّعه.
+        setDraft(saved);
+        setMessage(null);
+        setPhase("expired");
       } else {
-        // المفتاح المنتهي نُبقيه محفوظًا ليعمل مباشرة بعد التجديد؛ غير الصحيح نمسحه
+        // المفتاح المنتهي/غير الصحيح لا يمسح إلا غير الصالح؛ غيره يبقى للمحاولة مجددًا
+        if (options?.silent) return;
         if (result.code === "ACCESS_INVALID") clearAccessCode();
         setDraft(result.code === "ACCESS_INVALID" ? "" : saved);
         setMessage(result.error ?? null);
         setPhase("locked");
       }
     } catch {
-      setPhase("offline");
+      if (!options?.silent) setPhase("offline");
     }
   }, []);
 
@@ -70,10 +100,20 @@ export function AccessGate({ children }: { children: ReactNode }) {
     void check();
   }, [check]);
 
+  // بعد استبدال النقاط (شهر مجاني/باقة خدمات) نعيد فحص الصلاحية بهدوء دون شاشة تحميل.
+  useEffect(() => {
+    const onAccessChanged = () => void check({ silent: true });
+    window.addEventListener("fahimni:access-changed", onAccessChanged);
+    return () => window.removeEventListener("fahimni:access-changed", onAccessChanged);
+  }, [check]);
+
   // كم استخدم الطالب اليوم من حده اليومي (يتحدّث كل دقيقة وعند العودة للصفحة)
   const [usage, setUsage] = useState<{ limit: number | null; used: number } | null>(null);
   useEffect(() => {
-    if (phase !== "granted") return;
+    if (phase !== "granted" || entitlement.mode !== "full") {
+      setUsage(null);
+      return;
+    }
     let stopped = false;
     const load = async () => {
       try {
@@ -93,7 +133,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       window.removeEventListener("focus", load);
     };
-  }, [phase]);
+  }, [phase, entitlement.mode]);
 
   const submit = async () => {
     const code = draft.replace(/\s+/g, "").toUpperCase();
@@ -108,7 +148,13 @@ export function AccessGate({ children }: { children: ReactNode }) {
       if (result.ok) {
         saveAccessCode(code);
         setDaysLeft(result.daysLeft ?? null);
+        setEntitlement({ mode: result.mode ?? "full", services: result.services ?? [] });
         setPhase("granted");
+      } else if (result.code === "ACCESS_EXPIRED") {
+        saveAccessCode(code);
+        setDraft(code);
+        setEntitlement(FULL_ENTITLEMENT);
+        setPhase("expired");
       } else {
         setMessage(result.error ?? "المفتاح غير صحيح.");
       }
@@ -142,6 +188,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
         setDraft(data.code);
         setDaysLeft(typeof data.daysLeft === "number" ? data.daysLeft : 1);
         setMessage(null);
+        setEntitlement(FULL_ENTITLEMENT);
         setPhase("granted");
         window.scrollTo(0, 0);
       } else {
@@ -159,6 +206,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
     setDraft("");
     setMessage(null);
     setTrialMessage(null);
+    setEntitlement(FULL_ENTITLEMENT);
     setPhase("locked");
   };
 
@@ -173,14 +221,22 @@ export function AccessGate({ children }: { children: ReactNode }) {
     const usageLow =
       usageLimit != null && !unlimited && usageLimit - (usage?.used ?? 0) <= usageLimit * 0.1;
     return (
-      <>
-        {children}
-        <div
-          className={`no-print fixed bottom-20 left-3 z-50 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-full md:bottom-3 border bg-sheet/95 px-3 py-1.5 text-[13px] shadow-md backdrop-blur ${
-            low ? "border-pen text-pen-dark" : "border-white/15 text-slate-400"
-          }`}
-        >
-          {usage?.limit != null ? (
+      <PointsProvider>
+        <EntitlementProvider value={entitlement}>
+          {children}
+          <PointsPanel />
+          <div
+            className={`no-print fixed bottom-20 left-3 z-50 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-full md:bottom-3 border bg-sheet/95 px-3 py-1.5 text-[13px] shadow-md backdrop-blur ${
+              low ? "border-pen text-pen-dark" : "border-white/15 text-slate-400"
+            }`}
+          >
+            {entitlement.mode === "services" ? (
+              <span title="باقة الخدمتين المجانية من استبدال النقاط">
+                باقة الخدمتين: {entitlement.services.map(pointServiceLabel).join(" + ")}
+                {" "}· {daysLeft !== null && daysLeft <= 0 ? "تنتهي اليوم" : `متبقي ${daysLeft ?? "—"} يوم`}
+              </span>
+            ) : null}
+            {usage?.limit != null ? (
             <span
               className={`inline-flex items-center gap-1.5 ${usageLow ? "font-medium text-pen-dark" : undefined}`}
               title="طلبات الذكاء الاصطناعي اليوم. طلبات مفتاحك الشخصي لا تُحسب."
@@ -199,20 +255,30 @@ export function AccessGate({ children }: { children: ReactNode }) {
               ) : null}
             </span>
           ) : null}
-          {daysLeft !== null ? (
-            <span>{daysLeft <= 0 ? "ينتهي اشتراكك اليوم" : `متبقي ${daysLeft} يوم من اشتراكك`}</span>
-          ) : null}
-          <button
-            type="button"
-            onClick={logout}
-            className="focus-ring inline-flex items-center gap-1 rounded-full px-1.5 text-slate-500 hover:text-white"
-            aria-label="تسجيل الخروج"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            خروج
-          </button>
-        </div>
-      </>
+            {entitlement.mode === "full" && daysLeft !== null ? (
+              <span>{daysLeft <= 0 ? "ينتهي اشتراكك اليوم" : `متبقي ${daysLeft} يوم من اشتراكك`}</span>
+            ) : null}
+            <button
+              type="button"
+              onClick={logout}
+              className="focus-ring inline-flex items-center gap-1 rounded-full px-1.5 text-slate-500 hover:text-white"
+              aria-label="تسجيل الخروج"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              خروج
+            </button>
+          </div>
+        </EntitlementProvider>
+      </PointsProvider>
+    );
+  }
+
+  if (phase === "expired") {
+    return (
+      <PointsProvider>
+        <ExpiredAccountPage onLogout={logout} />
+        <PointsPanel />
+      </PointsProvider>
     );
   }
 

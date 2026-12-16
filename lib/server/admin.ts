@@ -106,6 +106,38 @@ export async function sb<T = unknown>(
   return (text ? JSON.parse(text) : null) as T;
 }
 
+/** استدعاء دالة PostgreSQL عبر PostgREST (للمنطق الذرّي مثل النقاط). */
+export async function sbRpc<T = unknown>(fn: string, payload: Record<string, unknown>): Promise<T> {
+  const url = (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (!url || !key) {
+    throw new AiError("اتصال Supabase غير مضبوط على الخادم.", { code: "DB_NOT_CONFIGURED", status: 503 });
+  }
+  const headers: Record<string, string> = { "Content-Type": "application/json", apikey: key };
+  if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
+  let response: Response;
+  try {
+    response = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    });
+  } catch (error) {
+    console.error("[fahimni][rpc]", fn, error);
+    throw new AiError("تعذّر الاتصال بقاعدة البيانات الآن. أعد المحاولة بعد قليل.", {
+      code: "DB_ERROR",
+      status: 503,
+    });
+  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("[fahimni][rpc]", fn, response.status, detail.slice(0, 400));
+    throw new AiError("تعذّر تنفيذ العملية على قاعدة البيانات.", { code: "DB_ERROR", status: 502 });
+  }
+  return (await response.json()) as T;
+}
+
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /** FHM-XXXX-XXXX-XXXX بأحرف غير متشابهة. */

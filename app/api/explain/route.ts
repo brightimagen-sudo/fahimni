@@ -22,6 +22,7 @@ import {
 } from "@/lib/prompts";
 import { requireAccess } from "@/lib/server/access";
 import { detectLanguage, meaningfulLength } from "@/lib/text";
+import type { PointServiceId } from "@/lib/points";
 import type { StudyMode, TextLanguage } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -56,8 +57,6 @@ function int(value: unknown): number {
 
 export async function POST(request: Request) {
   try {
-    // طلبات المفتاح الشخصي تستهلك حصة الطالب عند Google، فلا تُحسب من حده اليومي
-    await requireAccess(request, { ai: !request.headers.get("x-user-api-key") });
     if (getRequestSize(request) > MAX_REQUEST_BYTES) {
       return jsonError(
         "حجم الطلب كبير جدًا. أعد تحميل الصفحة وحاول مجددًا.",
@@ -72,8 +71,25 @@ export async function POST(request: Request) {
     }
 
     const task = body.task;
+    const requestedMode = typeof body.mode === "string" ? body.mode : "";
     const fileName = str(body.fileName, 200).trim() || "محاضرة.pdf";
     const user = readUserAi(request);
+
+    // أي خدمة تخدمها هذه المهمة؟ (لازم لباقة الخدمتين المجانية — الاشتراك الكامل يمر دائمًا).
+    let service: PointServiceId = "explain";
+    if (task === "overview" || task === "page") {
+      service = requestedMode === "exam" ? "summary" : requestedMode === "translation" ? "translation" : "explain";
+    } else if (task === "translate") {
+      service = "translation";
+    } else if (task === "exam" || task === "quiz") {
+      service = "exam";
+    }
+
+    // طلبات المفتاح الشخصي تستهلك حصة الطالب عند Google، فلا تُحسب من حده اليومي
+    await requireAccess(request, {
+      ai: !request.headers.get("x-user-api-key"),
+      service,
+    });
 
     /* ------------------------------ نبذة عامة ------------------------------ */
     if (task === "overview") {

@@ -69,10 +69,16 @@ export interface PageTaskOptions {
   overview?: string;
   /** Ready-made cards (e.g. a book's bundled translation): only pages not "done" are requested. */
   initial?: PageExplanation[];
+  /** false = لا توليد تلقائي (مثل باقة الخدمتين التي لا تشمل الشرح). */
+  auto?: boolean;
 }
 
-export function usePageExplanations(session: StudySession, overview?: string): PageExplanationsState {
-  return usePageTask(session, { task: "page", overview });
+export function usePageExplanations(
+  session: StudySession,
+  overview?: string,
+  options?: { auto?: boolean },
+): PageExplanationsState {
+  return usePageTask(session, { task: "page", overview, auto: options?.auto });
 }
 
 export function usePageTask(
@@ -80,6 +86,7 @@ export function usePageTask(
   options: PageTaskOptions,
 ): PageExplanationsState {
   const { task, extra } = options;
+  const auto = options.auto !== false;
   const [items, setItems] = useState<PageExplanation[]>(() =>
     options.initial ??
     (task === "page"
@@ -264,6 +271,7 @@ export function usePageTask(
 
   // Initial run (and re-run when `runId` changes via retry helpers is handled separately below).
   useEffect(() => {
+    if (!auto) return;
     const controller = new AbortController();
     const { signal } = controller;
     setFatalError(null);
@@ -284,7 +292,7 @@ export function usePageTask(
         try {
           const text = await requestExplain(
             "overview",
-            { fileName: session.fileName, documentText },
+            { fileName: session.fileName, documentText, mode: session.mode },
             signal,
           );
           if (signal.aborted) return;
@@ -314,7 +322,7 @@ export function usePageTask(
     void job();
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId]);
+  }, [runId, auto]);
 
   const retryController = useRef<AbortController | null>(null);
 

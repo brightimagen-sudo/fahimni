@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { StudyModePicker } from "@/components/upload/StudyModePicker";
 import { PageRangePicker } from "@/components/upload/PageRangePicker";
+import { canUsePointService, useEntitlement } from "@/components/access/EntitlementContext";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { GENERATION_STEPS, getStudyMode } from "@/lib/modes";
 import { effortLabel } from "@/lib/aiOptions";
@@ -31,6 +32,7 @@ import { PdfExtractionError } from "@/lib/pdf";
 import { ACCEPT_ATTR, extractAnyFile, fileKind } from "@/lib/extract";
 import { buildDocumentText, detectLanguage, meaningfulLength } from "@/lib/text";
 import { createInitialPageExplanations } from "@/lib/pages";
+import { fingerprintExtractedFile, type FileFingerprint } from "@/lib/fingerprint";
 import type {
   ExtractedPage,
   ProviderStatus,
@@ -81,10 +83,24 @@ export function Uploader({
   const [to, setTo] = useState("1");
   const [mode, setMode] = useState<StudyMode>("simple");
   const [genStep, setGenStep] = useState(0);
+  const entitlement = useEntitlement();
+  const allowedModes = useMemo<StudyMode[]>(() => {
+    if (entitlement.mode === "full") return ["simple", "exam"];
+    const modes: StudyMode[] = [];
+    if (canUsePointService(entitlement, "explain")) modes.push("simple");
+    if (canUsePointService(entitlement, "summary")) modes.push("exam");
+    return modes;
+  }, [entitlement]);
+
+  useEffect(() => {
+    if (allowedModes.length > 0 && !allowedModes.includes(mode)) setMode(allowedModes[0]);
+  }, [allowedModes, mode]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dragCounter = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  /** بصمتا الملف لـ«نقاط فَهِّمني» — تُحسبان مرة عند استخراج النص. */
+  const fingerprintRef = useRef<FileFingerprint | null>(null);
 
   const [hasUserKey, setHasUserKey] = useState(false);
   const [userAi, setUserAi] = useState<UserAiSettings | null>(null);
@@ -162,6 +178,7 @@ export function Uploader({
     setMode("simple");
     setDragActive(false);
     dragCounter.current = 0;
+    fingerprintRef.current = null;
     if (inputRef.current) inputRef.current.value = "";
   };
 
@@ -193,6 +210,7 @@ export function Uploader({
     setFile(selectedFile);
     setPages([]);
     setPageCount(0);
+    fingerprintRef.current = null;
     setPhase("extracting");
     setProgress(2);
     setProgressLabel("نفتح الملف ونقرأ بنيته…");
@@ -209,6 +227,11 @@ export function Uploader({
         },
         controller.signal,
       );
+
+      // بصمتا الملف للنقاط — لا نُفشل الرفع إذا تعذّر حساب البصمة (متصفح قديم).
+      const fingerprint = await fingerprintExtractedFile(selectedFile, result.pages);
+      if (controller.signal.aborted) return;
+      fingerprintRef.current = fingerprint;
 
       setPages(result.pages);
       setPageCount(result.pageCount);
@@ -331,6 +354,7 @@ export function Uploader({
     onComplete({
       fileName: file.name,
       fileSize: file.size,
+      ...(fingerprintRef.current ?? {}),
       pageCount,
       pages,
       selectedFrom: effectiveFrom,
@@ -567,7 +591,13 @@ export function Uploader({
                   onToChange={(value) => setTo(value.replace(/[^\d]/g, "").slice(0, 4))}
                 />
 
-                <StudyModePicker value={mode} onChange={setMode} />
+                {allowedModes.length > 0 ? (
+                  <StudyModePicker value={mode} onChange={setMode} allowed={allowedModes} />
+                ) : (
+                  <p className="rounded-xl border border-white/10 bg-white/[0.025] px-3.5 py-2.5 text-[12.5px] leading-6 text-slate-400">
+                    باقتك الحالية ما بتشمل الشرح ولا الملخّص — ابدأ المحاضرة وبعدها استخدم الترجمة أو الاختبار أو اسأل محاضرتك من التبويبات.
+                  </p>
+                )}
 
                 <div className="pt-0.5">
                   <button

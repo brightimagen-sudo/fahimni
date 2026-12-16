@@ -33,13 +33,17 @@ interface StudyModePickerProps {
   value: StudyMode;
   onChange: (mode: StudyMode) => void;
   disabled?: boolean;
+  /** أوضاع مسموحة (باقة الخدمتين) — كل الأوضاع إذا لم تُحدَّد. */
+  allowed?: StudyMode[];
 }
 
 export function StudyModePicker({
   value,
   onChange,
   disabled = false,
+  allowed,
 }: StudyModePickerProps) {
+  const modes = allowed ? STUDY_MODES.filter((mode) => allowed.includes(mode.id)) : STUDY_MODES;
   return (
     <div>
       <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -52,7 +56,7 @@ export function StudyModePicker({
         aria-label="طريقة الدراسة"
         className="grid gap-2.5 sm:grid-cols-2"
       >
-        {STUDY_MODES.map((mode) => {
+        {modes.map((mode) => {
           const Icon = ICONS[mode.id];
           const accent = ACCENTS[mode.accent];
           const active = value === mode.id;

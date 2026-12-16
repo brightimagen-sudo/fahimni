@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AccessGate } from "@/components/access/AccessGate";
+import { useEntitlement } from "@/components/access/EntitlementContext";
+import { pointServiceLabel } from "@/lib/points";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { Library } from "@/components/landing/Library";
@@ -23,6 +25,8 @@ interface OpenBook {
 }
 
 function HomeContent() {
+  const entitlement = useEntitlement();
+  const limited = entitlement.mode === "services";
   const [session, setSession] = useState<StudySession | null>(null);
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null);
   const [checkingProvider, setCheckingProvider] = useState(true);
@@ -117,24 +121,37 @@ function HomeContent() {
             className="relative z-10 pb-16 md:pb-0"
           >
             <SiteHeader />
+            {limited ? (
+              <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
+                <p className="rounded-xl border border-brand/30 bg-brand/[0.06] px-4 py-3 text-[13.5px] leading-7 text-slate-300">
+                  <span className="font-semibold text-brand-soft">باقتك المجانية فعّالة:</span>{" "}
+                  {entitlement.services.map(pointServiceLabel).join(" + ")}
+                  {" "}· 7 أيام من استبدال نقاطك. الخدمات الثانية ترجعها لما تشترك أو تستبدل باقة جديدة.
+                </p>
+              </div>
+            ) : null}
             <main>
               <LandingHero
                 providerStatus={providerStatus}
                 checkingProvider={checkingProvider}
                 onComplete={handleComplete}
               />
-              <Materials />
-              <ShelfSection onOpenBook={openBook} />
-              {openError ? (
-                <p role="alert" className="mx-auto max-w-6xl px-4 pb-6 text-[14.5px] text-pen-dark sm:px-6">
-                  {openError}
-                </p>
-              ) : null}
-              <Library onOpen={handleComplete} />
-              <WeeklyPlan
-                onOpenLecture={handleComplete}
-                onOpenBook={(book, options) => void openBook(book, options)}
-              />
+              {limited ? null : (
+                <>
+                  <Materials />
+                  <ShelfSection onOpenBook={openBook} />
+                  {openError ? (
+                    <p role="alert" className="mx-auto max-w-6xl px-4 pb-6 text-[14.5px] text-pen-dark sm:px-6">
+                      {openError}
+                    </p>
+                  ) : null}
+                  <Library onOpen={handleComplete} />
+                  <WeeklyPlan
+                    onOpenLecture={handleComplete}
+                    onOpenBook={(book, options) => void openBook(book, options)}
+                  />
+                </>
+              )}
             </main>
             <Footer />
           </motion.div>
