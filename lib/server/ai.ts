@@ -42,39 +42,48 @@ function cleanBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "");
 }
 
+/** يشيل محارف الاتجاه والمحارف الخفية والمسافات الزائدة التي قد تلتصق بالقيمة عند اللصق. */
+function cleanEnvValue(value: string | undefined): string {
+  return (value ?? "")
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
+    .trim();
+}
+
 function rawBaseUrl(): string {
-  return cleanBaseUrl(process.env.API_BASE_URL ?? "");
+  return cleanBaseUrl(cleanEnvValue(process.env.API_BASE_URL));
 }
 
 function rawModel(): string {
-  return (process.env.API_MODEL ?? process.env.AI_MODEL ?? "").trim();
+  return cleanEnvValue(process.env.API_MODEL ?? process.env.AI_MODEL);
 }
 
 function genericKey(): string {
-  return (process.env.API_KEY ?? "").trim();
+  return cleanEnvValue(process.env.API_KEY);
 }
 
 function looksOpenRouterOnly(): boolean {
-  if (process.env.OPENAI_API_KEY) return false;
-  const explicit = (process.env.API_PROVIDER ?? "").trim().toLowerCase();
-  if (explicit === "openai" && rawBaseUrl().includes("openrouter")) return true;
-  if (process.env.OPENROUTER_API_KEY) return true;
+  if (cleanEnvValue(process.env.OPENAI_API_KEY)) return false;
+  const explicit = cleanEnvValue(process.env.API_PROVIDER).toLowerCase();
+  if (explicit.includes("openai") && rawBaseUrl().includes("openrouter")) return true;
+  if (cleanEnvValue(process.env.OPENROUTER_API_KEY)) return true;
   const key = genericKey();
   return key.startsWith("sk-or-");
 }
 
 function detectProvider(): ProviderId {
-  const explicit = (process.env.API_PROVIDER ?? "").trim().toLowerCase();
+  const explicit = cleanEnvValue(process.env.API_PROVIDER).toLowerCase();
+  const experientialKey = cleanEnvValue(process.env.EXPERIENTIAL_API_KEY);
 
-  if (["gemini", "google", "google-ai", "google-gemini"].includes(explicit)) {
-    return "gemini";
-  }
-  if (["experiential", "experientiallabs", "experiential-labs"].includes(explicit)) {
+  // نبحث عن الاسم داخل القيمة بدل المطابقة الحرفية، حتى لا تكسرها مسافة أو محارف مخفية.
+  if (explicit.includes("experiential") || experientialKey) {
     return "experiential";
   }
+  if (explicit.includes("gemini") || explicit.includes("google")) {
+    return "gemini";
+  }
   if (
-    ["openai", "openrouter", "openai-compatible", "compatible", "groq", "custom"].includes(
-      explicit,
+    ["openai", "openrouter", "openai-compatible", "compatible", "groq", "custom"].some(
+      (name) => explicit.includes(name),
     )
   ) {
     return "openai";
@@ -86,14 +95,18 @@ function detectProvider(): ProviderId {
   if (base) return "openai";
 
   const model = rawModel().toLowerCase();
-  if (model.startsWith("gemini")) return "gemini";
-
-  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY) return "gemini";
-  if (process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY) return "openai";
-
   const key = genericKey();
-  if (key.startsWith("AIza")) return "gemini";
+  if (cleanEnvValue(process.env.GEMINI_API_KEY) || cleanEnvValue(process.env.GOOGLE_API_KEY)) {
+    return "gemini";
+  }
+  if (cleanEnvValue(process.env.OPENAI_API_KEY) || cleanEnvValue(process.env.OPENROUTER_API_KEY)) {
+    return "openai";
+  }
   if (key.startsWith("sk-or-")) return "openai";
+  if (key.startsWith("AIza") || key.startsWith("AQ.")) return "gemini";
+  // مفتاح موجود بصيغة غير صيغة Gemini: غالبًا مفتاح Experiential مع إعداد قديم لمتغير الموديل/المزوّد.
+  if (model.startsWith("gemini")) return key ? "experiential" : "gemini";
+  if (key) return "experiential";
 
   return "gemini";
 }
@@ -113,7 +126,16 @@ function resolveBaseUrl(provider: ProviderId): string {
 
 function resolveModel(provider: ProviderId): string {
   const model = rawModel();
-  if (model) return model;
+  const lower = model.toLowerCase();
+  // نتجاهل موديلًا محفوظًا من إعداد مزوّد قديم (مثل gemini مع Experiential).
+  const forOtherProvider =
+    provider === "gemini"
+      ? !lower.startsWith("gemini")
+      : provider === "experiential"
+        ? /^(gemini|gpt|o\d|claude)/.test(lower)
+        : lower.startsWith("gemini");
+  if (model && !forOtherProvider) return model;
+
   if (provider === "gemini") return "gemini-3.1-flash-lite";
   if (provider === "experiential") return EXPERIENTIAL_DEFAULT_MODEL;
   return looksOpenRouterOnly() ? "openai/gpt-4o-mini" : "gpt-4o-mini";
@@ -122,16 +144,25 @@ function resolveModel(provider: ProviderId): string {
 function resolveApiKey(provider: ProviderId): string {
   if (provider === "gemini") {
     return (
-      (process.env.GEMINI_API_KEY ?? "").trim() ||
-      (process.env.GOOGLE_API_KEY ?? "").trim() ||
-      (process.env.GOOGLE_GENERATIVE_AI_API_KEY ?? "").trim() ||
+      cleanEnvValue(process.env.GEMINI_API_KEY) ||
+      cleanEnvValue(process.env.GOOGLE_API_KEY) ||
+      cleanEnvValue(process.env.GOOGLE_GENERATIVE_AI_API_KEY) ||
       genericKey()
     );
   }
 
+  if (provider === "experiential") {
+    return (
+      cleanEnvValue(process.env.EXPERIENTIAL_API_KEY) ||
+      genericKey() ||
+      cleanEnvValue(process.env.OPENAI_API_KEY) ||
+      cleanEnvValue(process.env.OPENROUTER_API_KEY)
+    );
+  }
+
   return (
-    (process.env.OPENAI_API_KEY ?? "").trim() ||
-    (process.env.OPENROUTER_API_KEY ?? "").trim() ||
+    cleanEnvValue(process.env.OPENAI_API_KEY) ||
+    cleanEnvValue(process.env.OPENROUTER_API_KEY) ||
     genericKey()
   );
 }
