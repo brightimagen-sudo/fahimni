@@ -20,7 +20,8 @@ const VALID_MODES: StudyMode[] = ["simple", "exam", "translation"];
 
 export async function POST(request: Request) {
   try {
-    await requireAccess(request, { ai: true });
+    // طلبات المفتاح الشخصي تستهلك حصة الطالب عند Google، فلا تُحسب من حده اليومي
+    await requireAccess(request, { ai: !request.headers.get("x-user-api-key") });
     if (getRequestSize(request) > MAX_REQUEST_BYTES) {
       return jsonError(
         "حجم المحادثة كبير جدًا. ابدأ محادثة جديدة ثم حاول مجددًا.",

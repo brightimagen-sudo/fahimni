@@ -122,7 +122,7 @@ export async function POST(request: Request) {
       }
       if ("daily_ai_limit" in body) {
         const value = Number(body.daily_ai_limit);
-        if (!Number.isInteger(value) || value < 10 || value > 5000) bad("الحد اليومي بين 10 و5000.");
+        if (!Number.isInteger(value) || value < 10 || value > 1_000_000) bad("الحد اليومي بين 10 و100000، أو 1000000 لـ «بلا حد».");
         patch.daily_ai_limit = value;
       }
       if (!Object.keys(patch).length) bad("لا يوجد ما يُحدَّث.");

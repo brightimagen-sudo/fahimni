@@ -500,7 +500,7 @@ export default function AdminPage() {
                   <div>
                     <dt className="inline">الذكاء الاصطناعي اليوم: </dt>
                     <dd className="inline text-slate-200">
-                      {aiToday} / {key.daily_ai_limit}
+                      {aiToday} / {key.daily_ai_limit >= 1_000_000 ? "بلا حد" : key.daily_ai_limit}
                     </dd>
                     <span
                       className={`ms-1.5 rounded-full border px-2 py-0.5 text-[12px] ${
@@ -511,7 +511,7 @@ export default function AdminPage() {
                             : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
                       }`}
                     >
-                      {aiLeft === 0 ? "انتهى حد اليوم" : `المتبقي ${aiLeft}`}
+                      {aiLeft === 0 ? "انتهى حد اليوم" : key.daily_ai_limit >= 1_000_000 ? "بلا حد" : `المتبقي ${aiLeft}`}
                     </span>
                   </div>
                 </dl>
@@ -540,8 +540,8 @@ export default function AdminPage() {
                     type="button"
                     disabled={isWorking}
                     onClick={() => {
-                      const value = window.prompt(`الحد اليومي لـ ${key.student_name} (بين 10 و5000)`, String(key.daily_ai_limit));
-                      if (value !== null) void run(key.id, { action: "update", id: key.id, daily_ai_limit: Number(value) });
+                      const value = window.prompt(`الحد اليومي لـ ${key.student_name} (بين 10 و100000، أو اكتب 0 لـ «بلا حد»)`, key.daily_ai_limit >= 1_000_000 ? "0" : String(key.daily_ai_limit));
+                      if (value !== null) void run(key.id, { action: "update", id: key.id, daily_ai_limit: Number(value) === 0 ? 1_000_000 : Number(value) });
                     }}
                     className={buttonStyles("secondary", "sm")}
                   >

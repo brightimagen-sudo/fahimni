@@ -69,6 +69,31 @@ export function AccessGate({ children }: { children: ReactNode }) {
     void check();
   }, [check]);
 
+  // كم استخدم الطالب اليوم من حده اليومي (يتحدّث كل دقيقة وعند العودة للصفحة)
+  const [usage, setUsage] = useState<{ limit: number | null; used: number } | null>(null);
+  useEffect(() => {
+    if (phase !== "granted") return;
+    let stopped = false;
+    const load = async () => {
+      try {
+        const response = await fetch("/api/usage", { cache: "no-store", headers: accessHeaders() });
+        if (!response.ok) return;
+        const data = (await response.json()) as { limit: number | null; used: number };
+        if (!stopped) setUsage(data);
+      } catch {
+        /* العدّاد اختياري */
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, 60_000);
+    window.addEventListener("focus", load);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", load);
+    };
+  }, [phase]);
+
   const submit = async () => {
     const code = draft.replace(/\s+/g, "").toUpperCase();
     if (code.length < 6) {
@@ -102,6 +127,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
   if (phase === "granted") {
     const low = daysLeft !== null && daysLeft <= 3;
+    const unlimited = usage?.limit != null && usage.limit >= 1_000_000;
+    const usageLow = usage?.limit != null && !unlimited && usage.limit - usage.used <= usage.limit * 0.1;
     return (
       <>
         {children}
@@ -110,6 +137,14 @@ export function AccessGate({ children }: { children: ReactNode }) {
             low ? "border-pen text-pen-dark" : "border-white/15 text-slate-400"
           }`}
         >
+          {usage?.limit != null ? (
+            <span
+              className={usageLow ? "font-medium text-pen-dark" : undefined}
+              title="طلبات الذكاء الاصطناعي اليوم. طلبات مفتاحك الشخصي لا تُحسب."
+            >
+              اليوم: {usage.used} / {unlimited ? "بلا حد" : usage.limit}
+            </span>
+          ) : null}
           {daysLeft !== null ? (
             <span>{daysLeft <= 0 ? "ينتهي اشتراكك اليوم" : `متبقي ${daysLeft} يوم من اشتراكك`}</span>
           ) : null}
