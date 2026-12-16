@@ -111,7 +111,7 @@ const STEPS = [
 const FAQS = [
   {
     q: "شو التجربة المجانية بالضبط؟",
-    a: `تجربة كاملة للمنصة لمدة ${TRIAL_POLICY.hours} ساعة تبدأ من لحظة الضغط على الزر. تستطيع رفع محاضرة وشرحها واختبار نفسك ومراجعة البطاقات، مع حدّ أقصى ${TRIAL_POLICY.aiLimit} طلب ذكاء اصطناعي خلال التجربة. لا تحتاج بطاقة بنكية ولا أي التزام.`,
+    a: `تجربة كاملة للمنصة لمدة ${TRIAL_POLICY.hours} ساعة تبدأ من لحظة الضغط على الزر. تستطيع رفع محاضرة وشرحها واختبار نفسك ومراجعة البطاقات، مع حدّ أقصى ${TRIAL_POLICY.aiLimit} طلب ذكاء اصطناعي يوميًا. لا تحتاج بطاقة بنكية ولا أي التزام.`,
   },
   {
     q: "هل أقدر آخذ تجربة ثانية؟",
@@ -234,7 +234,7 @@ export function WelcomePage({
             <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-7 text-slate-500">
               <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> تجربة {TRIAL_POLICY.hours} ساعة</span>
               <span aria-hidden="true">·</span>
-              <span>حتى {TRIAL_POLICY.aiLimit} طلب ذكاء اصطناعي</span>
+              <span>حتى {TRIAL_POLICY.aiLimit} طلب ذكاء اصطناعي يوميًا</span>
               <span aria-hidden="true">·</span>
               <span>جهاز واحد</span>
               <span aria-hidden="true">·</span>
@@ -366,7 +366,7 @@ export function WelcomePage({
               <ul className="grid gap-2.5 text-[14.5px] leading-7 text-slate-300">
                 {[
                   `كل الميزات متاحة خلال التجربة`,
-                  `حتى ${TRIAL_POLICY.aiLimit} طلب ذكاء اصطناعي`,
+                  `حتى ${TRIAL_POLICY.aiLimit} طلب ذكاء اصطناعي يوميًا`,
                   "مدة كاملة 24 ساعة من لحظة البدء",
                   "بدون بطاقة بنكية أو التزام",
                   "يتوقف الوصول تلقائيًا عند انتهاء المدة",
