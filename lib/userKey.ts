@@ -3,11 +3,14 @@
  * localStorage and is sent to our API routes in request headers per call.
  */
 export type UserProvider = "gemini" | "experiential" | "openai";
+export type ReasoningEffort = "" | "low" | "medium" | "high";
 
 export interface UserAiSettings {
   apiKey: string;
   provider: UserProvider;
   model: string;
+  /** قوة التفكير للمزوّدات المتوافقة مع OpenAI؛ الفراغ = تلقائي (بدون إرسالها). */
+  reasoning: ReasoningEffort;
 }
 
 const STORAGE_KEY = "fahimni:user-ai";
@@ -16,6 +19,7 @@ export const EMPTY_USER_AI: UserAiSettings = {
   apiKey: "",
   provider: "gemini",
   model: "",
+  reasoning: "",
 };
 
 function normalizeProvider(value: unknown): UserProvider {
@@ -24,6 +28,10 @@ function normalizeProvider(value: unknown): UserProvider {
     return "experiential";
   }
   return "gemini";
+}
+
+function normalizeReasoning(value: unknown): ReasoningEffort {
+  return value === "low" || value === "medium" || value === "high" ? value : "";
 }
 
 export function loadUserAi(): UserAiSettings {
@@ -36,6 +44,7 @@ export function loadUserAi(): UserAiSettings {
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "",
       provider: normalizeProvider(parsed.provider),
       model: typeof parsed.model === "string" ? parsed.model.trim() : "",
+      reasoning: normalizeReasoning(parsed.reasoning),
     };
   } catch {
     return EMPTY_USER_AI;
@@ -50,6 +59,7 @@ export function saveUserAi(settings: UserAiSettings): void {
         apiKey: settings.apiKey.trim(),
         provider: settings.provider,
         model: settings.model.trim(),
+        reasoning: normalizeReasoning(settings.reasoning),
       }),
     );
   } catch {
@@ -161,10 +171,11 @@ export function accessHeaders(code?: string): Record<string, string> {
 /** Headers to attach to every /api/explain and /api/chat request. */
 export function userAiHeaders(): Record<string, string> {
   const headers: Record<string, string> = { ...accessHeaders() };
-  const { apiKey, provider, model } = loadUserAi();
+  const { apiKey, provider, model, reasoning } = loadUserAi();
   if (!apiKey) return headers;
   headers["x-user-api-key"] = apiKey;
   headers["x-user-provider"] = provider;
   if (model && /^[\w./:-]{1,120}$/.test(model)) headers["x-user-model"] = model;
+  if (reasoning) headers["x-user-reasoning"] = reasoning;
   return headers;
 }

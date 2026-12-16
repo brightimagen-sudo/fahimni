@@ -66,5 +66,10 @@ export function readUserAi(request: Request): UserAiOverride | null {
           : undefined;
   const modelHeader = (request.headers.get("x-user-model") ?? "").trim();
   const model = /^[\w./:-]{1,120}$/.test(modelHeader) ? modelHeader : undefined;
-  return { apiKey, provider, model };
+  const reasoningHeader = (request.headers.get("x-user-reasoning") ?? "").toLowerCase();
+  const reasoning =
+    reasoningHeader === "low" || reasoningHeader === "medium" || reasoningHeader === "high"
+      ? reasoningHeader
+      : undefined;
+  return { apiKey, provider, model, reasoning };
 }

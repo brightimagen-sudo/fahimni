@@ -514,6 +514,9 @@ export default function AdminPage() {
                     <dt className="inline">الذكاء الاصطناعي اليوم: </dt>
                     <dd className="inline text-slate-200">
                       {aiToday} / {key.daily_ai_limit >= 1_000_000 ? "بلا حد" : key.daily_ai_limit}
+                      {key.daily_ai_limit < 1_000_000 && key.daily_ai_limit > 0
+                        ? ` (${Math.min(100, Math.round((aiToday / key.daily_ai_limit) * 100))}%)`
+                        : ""}
                     </dd>
                     <span
                       className={`ms-1.5 rounded-full border px-2 py-0.5 text-[12px] ${

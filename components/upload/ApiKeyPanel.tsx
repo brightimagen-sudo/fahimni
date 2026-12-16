@@ -149,7 +149,7 @@ export function ApiKeyPanel({ serverConfigured, onKeyChange }: ApiKeyPanelProps)
       setMessage({ text: "رفضت Google هذا المفتاح. تأكد أنك نسخته كاملًا، أو أنشئ مفتاحًا جديدًا.", tone: "error" });
       return;
     }
-    const next: UserAiSettings = { apiKey: clean, provider: "gemini", model: model.trim() };
+    const next: UserAiSettings = { apiKey: clean, provider: "gemini", model: model.trim(), reasoning: "" };
     saveUserAi(next);
     setSaved(next);
     setValue("");

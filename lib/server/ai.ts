@@ -19,11 +19,14 @@ export interface ChatTurn {
   content: string;
 }
 
+export type ReasoningEffort = "low" | "medium" | "high";
+
 interface ResolvedConfig {
   provider: ProviderId;
   apiKey: string;
   baseUrl: string;
   model: string;
+  reasoning?: ReasoningEffort;
 }
 
 const GEMINI_DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta";
@@ -171,6 +174,7 @@ export interface UserAiOverride {
   apiKey: string;
   provider?: ProviderId;
   model?: string;
+  reasoning?: ReasoningEffort;
 }
 
 function configFromUser(user: UserAiOverride): ResolvedConfig {
@@ -195,7 +199,11 @@ function configFromUser(user: UserAiOverride): ResolvedConfig {
         : openRouter
           ? "openai/gpt-4o-mini"
           : "gpt-4o-mini");
-  return { provider, apiKey: key, baseUrl, model };
+  const reasoning =
+    user.reasoning === "low" || user.reasoning === "medium" || user.reasoning === "high"
+      ? user.reasoning
+      : undefined;
+  return { provider, apiKey: key, baseUrl, model, reasoning };
 }
 
 function resolveConfig(user?: UserAiOverride | null): ResolvedConfig {
@@ -527,23 +535,38 @@ async function callOpenAi(
     headers["X-Title"] = "Fahimni — فَهِّمني";
   }
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
+  const requestBody = (withReasoning: boolean) => ({
+    model: config.model,
+    messages: [
+      { role: "system", content: system },
+      ...turns.map((turn) => ({ role: turn.role, content: turn.content })),
+    ],
+    temperature,
+    max_tokens: maxOutputTokens,
+    ...(withReasoning && config.reasoning ? { reasoning_effort: config.reasoning } : {}),
+  });
+  const send = (withReasoning: boolean) =>
+    fetch(url, {
       method: "POST",
       headers,
-      body: JSON.stringify({
-        model: config.model,
-        messages: [
-          { role: "system", content: system },
-          ...turns.map((turn) => ({ role: turn.role, content: turn.content })),
-        ],
-        temperature,
-        max_tokens: maxOutputTokens,
-      }),
+      body: JSON.stringify(requestBody(withReasoning)),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       cache: "no-store",
     });
+
+  let response: Response;
+  try {
+    response = await send(Boolean(config.reasoning));
+    // بعض الموديلات لا تدعم reasoning_effort؛ نعيد المحاولة مرة واحدة بدونه بدل إفشال الشرح.
+    if (!response.ok && config.reasoning && (response.status === 400 || response.status === 422)) {
+      const detail = await response
+        .clone()
+        .text()
+        .catch(() => "");
+      if (/reasoning/i.test(detail)) {
+        response = await send(false);
+      }
+    }
   } catch (error) {
     if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
       throw new AiError(

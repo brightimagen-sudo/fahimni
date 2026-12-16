@@ -127,22 +127,39 @@ export function AccessGate({ children }: { children: ReactNode }) {
 
   if (phase === "granted") {
     const low = daysLeft !== null && daysLeft <= 3;
-    const unlimited = usage?.limit != null && usage.limit >= 1_000_000;
-    const usageLow = usage?.limit != null && !unlimited && usage.limit - usage.used <= usage.limit * 0.1;
+    const usageLimit = usage?.limit ?? null;
+    const unlimited = usageLimit != null && usageLimit >= 1_000_000;
+    const usedPercent =
+      usage && usageLimit != null && !unlimited && usageLimit > 0
+        ? Math.min(100, Math.round((usage.used / usageLimit) * 100))
+        : null;
+    const usageLow =
+      usageLimit != null && !unlimited && usageLimit - (usage?.used ?? 0) <= usageLimit * 0.1;
     return (
       <>
         {children}
         <div
-          className={`no-print fixed bottom-20 left-3 z-50 flex items-center gap-2 rounded-full md:bottom-3 border bg-sheet/95 px-3 py-1.5 text-[12px] shadow-md backdrop-blur ${
+          className={`no-print fixed bottom-20 left-3 z-50 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-full md:bottom-3 border bg-sheet/95 px-3 py-1.5 text-[13px] shadow-md backdrop-blur ${
             low ? "border-pen text-pen-dark" : "border-white/15 text-slate-400"
           }`}
         >
           {usage?.limit != null ? (
             <span
-              className={usageLow ? "font-medium text-pen-dark" : undefined}
+              className={`inline-flex items-center gap-1.5 ${usageLow ? "font-medium text-pen-dark" : undefined}`}
               title="طلبات الذكاء الاصطناعي اليوم. طلبات مفتاحك الشخصي لا تُحسب."
             >
-              اليوم: {usage.used} / {unlimited ? "بلا حد" : usage.limit}
+              <span>
+                اليوم: {usage.used} / {unlimited ? "بلا حد" : usage.limit}
+                {usedPercent !== null ? ` · ${usedPercent}%` : ""}
+              </span>
+              {usedPercent !== null ? (
+                <span className="h-1.5 w-12 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                  <span
+                    className={`block h-full rounded-full ${usageLow ? "bg-pen" : "bg-brand"}`}
+                    style={{ width: `${usedPercent}%` }}
+                  />
+                </span>
+              ) : null}
             </span>
           ) : null}
           {daysLeft !== null ? (

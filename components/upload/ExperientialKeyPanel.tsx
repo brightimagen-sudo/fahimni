@@ -11,7 +11,14 @@ import {
   Loader2,
   Trash2,
 } from "lucide-react";
-import { EMPTY_USER_AI, clearUserAi, loadUserAi, saveUserAi, type UserAiSettings } from "@/lib/userKey";
+import {
+  EMPTY_USER_AI,
+  clearUserAi,
+  loadUserAi,
+  saveUserAi,
+  type ReasoningEffort,
+  type UserAiSettings,
+} from "@/lib/userKey";
 import { buttonStyles } from "@/lib/ui";
 
 interface ExperientialKeyPanelProps {
@@ -21,6 +28,33 @@ interface ExperientialKeyPanelProps {
 const KEY_EVENT = "fahimni:key-changed";
 const SIGNUP_URL = "https://www.experientiallabs.ai/";
 const MODELS_URL = "https://api.experientiallabs.ai/v1/models";
+const CUSTOM_MODEL = "__custom__";
+
+const MODEL_PRESETS = [
+  { id: "", label: "تلقائي (DeepSeek V4.1 Flash 1017)" },
+  { id: "deepseek-v4.1-flash-1017", label: "DeepSeek V4.1 Flash 1017" },
+  { id: "gpt-6-luna", label: "GPT-6 Luna" },
+  { id: "clef", label: "Clef" },
+] as const;
+
+const EFFORTS: Array<{ id: ReasoningEffort; label: string }> = [
+  { id: "", label: "تلقائي" },
+  { id: "low", label: "خفيف" },
+  { id: "medium", label: "متوسط" },
+  { id: "high", label: "قوي" },
+];
+
+function effortLabel(value: ReasoningEffort): string {
+  return EFFORTS.find((item) => item.id === value)?.label ?? "تلقائي";
+}
+
+function modelLabel(model: string): string {
+  return MODEL_PRESETS.find((item) => item.id === model)?.label ?? model;
+}
+
+function isPresetModel(model: string): boolean {
+  return MODEL_PRESETS.some((item) => item.id === model);
+}
 
 /** يتحقق من المفتاح عند Experiential Labs قبل حفظه. "unknown" = تعذّر الفحص (CORS/إنترنت) فنحفظه دون منع. */
 async function testKey(key: string): Promise<"ok" | "invalid" | "unknown"> {
@@ -52,7 +86,9 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState<UserAiSettings>(EMPTY_USER_AI);
   const [value, setValue] = useState("");
-  const [model, setModel] = useState("");
+  const [modelSelect, setModelSelect] = useState("");
+  const [customModel, setCustomModel] = useState("");
+  const [effort, setEffort] = useState<ReasoningEffort>("");
   const [visible, setVisible] = useState(false);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,12 +97,24 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
   const root = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  const applySettings = (current: UserAiSettings) => {
+    if (isPresetModel(current.model)) {
+      setModelSelect(current.model);
+      setCustomModel("");
+    } else {
+      setModelSelect(CUSTOM_MODEL);
+      setCustomModel(current.model);
+    }
+    setEffort(current.reasoning);
+  };
+
   useEffect(() => {
     const current = loadUserAi();
     setSaved(current);
-    setModel(current.model);
+    applySettings(current);
     onKeyChange?.(Boolean(current.apiKey));
     setLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onKeyChange]);
 
   // مزامنة الحالة لما يحفظ الطالب مفتاحًا من البطاقة الثانية (Gemini)
@@ -74,10 +122,11 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
     const sync = () => {
       const current = loadUserAi();
       setSaved(current);
-      if (!editing) setModel(current.model);
+      if (!editing) applySettings(current);
     };
     window.addEventListener(KEY_EVENT, sync);
     return () => window.removeEventListener(KEY_EVENT, sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
 
   if (!loaded) return null;
@@ -86,6 +135,12 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
   const hasOtherKey = Boolean(saved.apiKey) && saved.provider !== "experiential";
   const clean = value.replace(/\s+/g, "");
   const looksValid = /^[\w.-]{16,}$/.test(clean);
+  const resolvedModel = modelSelect === CUSTOM_MODEL ? customModel.trim() : modelSelect;
+  const customModelMissing = modelSelect === CUSTOM_MODEL && !resolvedModel;
+  const customModelInvalid =
+    modelSelect === CUSTOM_MODEL && Boolean(resolvedModel) && !/^[\w./:-]{1,120}$/.test(resolvedModel);
+  const savingSettingsOnly = hasExperientialKey && !clean;
+  const canSubmit = !busy && !customModelMissing && !customModelInvalid && (Boolean(clean) ? looksValid : hasExperientialKey);
 
   const announce = () => window.dispatchEvent(new Event(KEY_EVENT));
 
@@ -105,38 +160,72 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
   };
 
   const save = async () => {
-    if (!clean) return;
-    if (!/^[\w.-]{16,}$/.test(clean)) {
-      setMessage({ text: "المفتاح قصير أو فيه رموز غير صحيحة. انسخه كاملًا من Experiential Labs بدون مسافات.", tone: "error" });
+    if (customModelMissing) {
+      setMessage({ text: "اكتب اسم الموديل المخصص أولًا.", tone: "error" });
       return;
     }
-    setBusy(true);
-    setMessage(null);
-    const result = await testKey(clean);
-    setBusy(false);
-    if (result === "invalid") {
-      setMessage({ text: "رفض Experiential Labs هذا المفتاح. تأكد أنك نسخته كاملًا، أو أنشئ مفتاحًا جديدًا.", tone: "error" });
+    if (customModelInvalid) {
+      setMessage({ text: "اسم الموديل المخصص فيه رموز غير مسموحة.", tone: "error" });
       return;
     }
-    const next: UserAiSettings = { apiKey: clean, provider: "experiential", model: model.trim() };
+
+    if (clean) {
+      if (!looksValid) {
+        setMessage({ text: "المفتاح قصير أو فيه رموز غير صحيحة. انسخه كاملًا من Experiential Labs بدون مسافات.", tone: "error" });
+        return;
+      }
+      setBusy(true);
+      setMessage(null);
+      const result = await testKey(clean);
+      setBusy(false);
+      if (result === "invalid") {
+        setMessage({ text: "رفض Experiential Labs هذا المفتاح. تأكد أنك نسخته كاملًا، أو أنشئ مفتاحًا جديدًا.", tone: "error" });
+        return;
+      }
+      const next: UserAiSettings = {
+        apiKey: clean,
+        provider: "experiential",
+        model: resolvedModel,
+        reasoning: effort,
+      };
+      saveUserAi(next);
+      setSaved(next);
+      setValue("");
+      setVisible(false);
+      onKeyChange?.(true);
+      setEditing(false);
+      announce();
+      setPopped(true);
+      window.setTimeout(() => setPopped(false), 900);
+      if (result === "unknown") {
+        setMessage({ text: "حفظنا المفتاح، لكن تعذّر فحصه الآن. إن لم يعمل الشرح تأكد من صحته.", tone: "info" });
+      }
+      return;
+    }
+
+    if (!hasExperientialKey) return;
+
+    // عند وجود مفتاح محفوظ: حفظ إعدادات الموديل وقوة التفكير فقط دون لمس المفتاح.
+    const next: UserAiSettings = {
+      ...saved,
+      model: resolvedModel,
+      reasoning: effort,
+    };
     saveUserAi(next);
     setSaved(next);
-    setValue("");
+    setMessage(null);
     setEditing(false);
-    setVisible(false);
-    onKeyChange?.(true);
     announce();
     setPopped(true);
     window.setTimeout(() => setPopped(false), 900);
-    if (result === "unknown") {
-      setMessage({ text: "حفظنا المفتاح، لكن تعذّر فحصه الآن. إن لم يعمل الشرح تأكد من صحته.", tone: "info" });
-    }
   };
 
   const remove = () => {
     clearUserAi();
     setSaved(EMPTY_USER_AI);
-    setModel("");
+    setModelSelect("");
+    setCustomModel("");
+    setEffort("");
     setValue("");
     setEditing(false);
     setMessage(null);
@@ -152,13 +241,19 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
         <div
           className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/40 bg-sheet px-4 py-3 ${popped ? "fh-blue-pop" : ""}`}
         >
-          <p className="flex items-center gap-2 text-[14.5px] text-white">
-            <CheckCircle2 className="h-5 w-5 text-brand" aria-hidden="true" />
-            مفتاح Experiential Labs مفعّل. تقدر تبدأ المذاكرة.
-          </p>
+          <div>
+            <p className="flex items-center gap-2 text-[14.5px] text-white">
+              <CheckCircle2 className="h-5 w-5 text-brand" aria-hidden="true" />
+              مفتاح Experiential Labs مفعّل. تقدر تبدأ المذاكرة.
+            </p>
+            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-slate-400">
+              <span>الموديل: {modelLabel(saved.model)}</span>
+              <span>قوة التفكير: {effortLabel(saved.reasoning)}</span>
+            </p>
+          </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setEditing(true)} className={buttonStyles("secondary", "sm")}>
-              تغيير المفتاح
+              تعديل المفتاح والإعدادات
             </button>
             <button type="button" onClick={remove} className={buttonStyles("ghost", "sm")}>
               <Trash2 className="h-3.5 w-3.5" />
@@ -232,7 +327,7 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
 
       <div className="mt-5">
         <label htmlFor="experiential-key-input" className="mb-1.5 block text-[14px] font-medium text-white">
-          الصق المفتاح هنا
+          {hasExperientialKey ? "مفتاح جديد (اختياري — اتركه فارغًا لتغيير الإعدادات فقط)" : "الصق المفتاح هنا"}
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div dir="ltr" className="relative flex-1">
@@ -249,7 +344,7 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
               onKeyDown={(event) => {
                 if (event.key === "Enter") void save();
               }}
-              placeholder="الصق مفتاح Experiential Labs هنا"
+              placeholder={hasExperientialKey ? "اتركه فارغًا للاحتفاظ بالمفتاح الحالي" : "الصق مفتاح Experiential Labs هنا"}
               autoComplete="off"
               spellCheck={false}
               className="focus-ring w-full rounded-lg border border-white/20 bg-sheet py-2.5 pe-10 ps-3 font-mono text-[15px] text-white placeholder:text-slate-600"
@@ -270,11 +365,11 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
           <button
             type="button"
             onClick={() => void save()}
-            disabled={!clean || busy}
+            disabled={!canSubmit}
             className={buttonStyles("primary", "md")}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-            {busy ? "نتحقق من المفتاح…" : "حفظ وتجربة المفتاح"}
+            {busy ? "نتحقق من المفتاح…" : savingSettingsOnly ? "حفظ الإعدادات" : "حفظ وتجربة المفتاح"}
           </button>
         </div>
 
@@ -283,23 +378,85 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
             <span className={message.tone === "error" ? "text-pen-dark" : "text-slate-400"}>{message.text}</span>
           ) : clean && !looksValid ? (
             <span className="text-slate-500">المفتاح قصير. انسخه كاملًا من Experiential Labs.</span>
+          ) : modelSelect === CUSTOM_MODEL && !customModelMissing && customModelInvalid ? (
+            <span className="text-pen-dark">اسم الموديل المخصص فيه رموز غير مسموحة.</span>
+          ) : modelSelect === CUSTOM_MODEL && customModelMissing ? (
+            <span className="text-slate-500">اكتب اسم الموديل المخصص أدناه.</span>
           ) : null}
         </p>
 
-        <details className="mt-1 text-[13.5px] text-slate-400">
-          <summary className="focus-ring inline-block cursor-pointer rounded px-1 hover:text-white">خيارات متقدمة</summary>
-          <input
-            dir="ltr"
-            type="text"
-            value={model}
-            onChange={(event) => setModel(event.target.value)}
-            placeholder="اسم الموديل (اختياري) مثل deepseek-v4.1-flash-1017"
-            autoComplete="off"
-            spellCheck={false}
-            aria-label="اسم الموديل"
-            className="focus-ring mt-2 w-full max-w-md rounded-lg border border-white/20 bg-sheet px-3 py-2 font-mono text-[14px] text-white placeholder:text-slate-600"
-          />
-        </details>
+        <div className="mt-1 rounded-xl border border-brand/25 bg-paper/60 p-4">
+          <p className="text-[14px] font-semibold text-white">إعدادات الذكاء الاصطناعي</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="experiential-model" className="mb-1.5 block text-[13.5px] font-medium text-slate-300">
+                الموديل
+              </label>
+              <select
+                id="experiential-model"
+                value={modelSelect}
+                onChange={(event) => {
+                  setModelSelect(event.target.value);
+                  setMessage(null);
+                }}
+                className="focus-ring w-full rounded-lg border border-white/20 bg-sheet px-3 py-2.5 text-[14px] text-white"
+              >
+                {MODEL_PRESETS.map((option) => (
+                  <option key={option.id || "auto"} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+                <option value={CUSTOM_MODEL}>موديل مخصص…</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="experiential-effort" className="mb-1.5 block text-[13.5px] font-medium text-slate-300">
+                قوة التفكير
+              </label>
+              <select
+                id="experiential-effort"
+                value={effort}
+                onChange={(event) => {
+                  setEffort(event.target.value as ReasoningEffort);
+                  setMessage(null);
+                }}
+                className="focus-ring w-full rounded-lg border border-white/20 bg-sheet px-3 py-2.5 text-[14px] text-white"
+              >
+                {EFFORTS.map((option) => (
+                  <option key={option.id || "auto"} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {modelSelect === CUSTOM_MODEL ? (
+            <div className="mt-3">
+              <label htmlFor="experiential-custom-model" className="mb-1.5 block text-[13.5px] font-medium text-slate-300">
+                اسم الموديل المخصص
+              </label>
+              <input
+                id="experiential-custom-model"
+                dir="ltr"
+                type="text"
+                value={customModel}
+                onChange={(event) => {
+                  setCustomModel(event.target.value);
+                  setMessage(null);
+                }}
+                placeholder="مثال: deepseek-v4.1-flash-1017"
+                autoComplete="off"
+                spellCheck={false}
+                className="focus-ring w-full max-w-md rounded-lg border border-white/20 bg-sheet px-3 py-2 font-mono text-[14px] text-white placeholder:text-slate-600"
+              />
+            </div>
+          ) : null}
+
+          <p className="mt-2 text-[13px] leading-6 text-slate-500">
+            «تلقائي» يستخدم DeepSeek V4.1 Flash 1017 من دون تحديد قوة تفكير. تُطبَّق قوة التفكير على الموديلات التي تدعمها.
+          </p>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-white/20 pt-3">
@@ -313,6 +470,7 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
               setEditing(false);
               setValue("");
               setMessage(null);
+              applySettings(saved);
             }}
             className={buttonStyles("ghost", "sm")}
           >
