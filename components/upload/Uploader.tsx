@@ -25,7 +25,7 @@ import { StudyModePicker } from "@/components/upload/StudyModePicker";
 import { PageRangePicker } from "@/components/upload/PageRangePicker";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { GENERATION_STEPS, getStudyMode } from "@/lib/modes";
-import { loadUserAi } from "@/lib/userKey";
+import { loadUserAi, type UserAiSettings } from "@/lib/userKey";
 import { PdfExtractionError } from "@/lib/pdf";
 import { ACCEPT_ATTR, extractAnyFile, fileKind } from "@/lib/extract";
 import { buildDocumentText, detectLanguage, meaningfulLength } from "@/lib/text";
@@ -86,8 +86,13 @@ export function Uploader({
   const abortRef = useRef<AbortController | null>(null);
 
   const [hasUserKey, setHasUserKey] = useState(false);
+  const [userAi, setUserAi] = useState<UserAiSettings | null>(null);
   useEffect(() => {
-    const sync = () => setHasUserKey(Boolean(loadUserAi().apiKey));
+    const sync = () => {
+      const current = loadUserAi();
+      setHasUserKey(Boolean(current.apiKey));
+      setUserAi(current.apiKey ? current : null);
+    };
     sync();
     window.addEventListener("fahimni:key-changed", sync);
     return () => window.removeEventListener("fahimni:key-changed", sync);
@@ -99,6 +104,20 @@ export function Uploader({
       : providerStatus?.provider === "experiential"
         ? "Experiential Labs"
         : "OpenAI-compatible";
+  const userProviderLabel =
+    userAi?.provider === "gemini"
+      ? "Gemini"
+      : userAi?.provider === "experiential"
+        ? "Experiential Labs"
+        : "OpenAI-compatible";
+  const userEffortLabel =
+    userAi?.reasoning === "low"
+      ? "خفيف"
+      : userAi?.reasoning === "medium"
+        ? "متوسط"
+        : userAi?.reasoning === "high"
+          ? "قوي"
+          : "تلقائي";
 
   const parsedFrom = Number.parseInt(from, 10);
   const parsedTo = Number.parseInt(to, 10);
@@ -670,7 +689,21 @@ export function Uploader({
                 <ShieldCheck className="h-3.5 w-3.5 text-slate-500" />
                 النص يُستخرج داخل متصفحك — لا نخزّن ملفاتك.
               </span>
-              {providerStatus ? (
+              {userAi ? (
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand/80" />
+                  {userProviderLabel}
+                  <span
+                    className="max-w-[11rem] truncate font-mono text-[13px] text-slate-600"
+                    dir="ltr"
+                  >
+                    {userAi.model || "auto"}
+                  </span>
+                  {userAi.provider !== "gemini" ? (
+                    <span className="text-[13px] text-slate-500">· تفكير {userEffortLabel}</span>
+                  ) : null}
+                </span>
+              ) : providerStatus ? (
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-brand/80" />
                   {providerLabel}

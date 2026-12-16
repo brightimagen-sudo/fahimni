@@ -44,14 +44,6 @@ const EFFORTS: Array<{ id: ReasoningEffort; label: string }> = [
   { id: "high", label: "قوي" },
 ];
 
-function effortLabel(value: ReasoningEffort): string {
-  return EFFORTS.find((item) => item.id === value)?.label ?? "تلقائي";
-}
-
-function modelLabel(model: string): string {
-  return MODEL_PRESETS.find((item) => item.id === model)?.label ?? model;
-}
-
 function isPresetModel(model: string): boolean {
   return MODEL_PRESETS.some((item) => item.id === model);
 }
@@ -233,32 +225,107 @@ export function ExperientialKeyPanel({ onKeyChange }: ExperientialKeyPanelProps)
     announce();
   };
 
-  /* ------------------------- المفتاح جاهز: شريط مختصر ------------------------- */
+  /* ------------------------- المفتاح جاهز: لوحة مختصرة بإعدادات مباشرة ------------------------- */
   if (hasExperientialKey && !editing) {
+    const savedIsPreset = isPresetModel(saved.model);
+    const quickModelOptions = savedIsPreset
+      ? [...MODEL_PRESETS, { id: CUSTOM_MODEL, label: "موديل مخصص…" }]
+      : [
+          ...MODEL_PRESETS,
+          { id: saved.model, label: `${saved.model} (مخصص)` },
+          { id: CUSTOM_MODEL, label: "موديل مخصص آخر…" },
+        ];
+
+    const saveQuick = (next: UserAiSettings) => {
+      saveUserAi(next);
+      setSaved(next);
+      setMessage(null);
+      announce();
+      setPopped(true);
+      window.setTimeout(() => setPopped(false), 900);
+    };
+
     return (
       <section ref={root} id="experiential-key" aria-label="مفتاح Experiential Labs" className="scroll-mt-28">
         <style>{CSS}</style>
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/40 bg-sheet px-4 py-3 ${popped ? "fh-blue-pop" : ""}`}
+          className={`rounded-xl border border-brand/40 bg-sheet px-4 py-3.5 ${popped ? "fh-blue-pop" : ""}`}
         >
-          <div>
-            <p className="flex items-center gap-2 text-[14.5px] text-white">
-              <CheckCircle2 className="h-5 w-5 text-brand" aria-hidden="true" />
-              مفتاح Experiential Labs مفعّل. تقدر تبدأ المذاكرة.
-            </p>
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-slate-400">
-              <span>الموديل: {modelLabel(saved.model)}</span>
-              <span>قوة التفكير: {effortLabel(saved.reasoning)}</span>
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-2 text-[14.5px] text-white">
+                <CheckCircle2 className="h-5 w-5 text-brand" aria-hidden="true" />
+                مفتاح Experiential Labs مفعّل. تقدر تبدأ المذاكرة.
+              </p>
+              <p className="mt-1 text-[13px] text-slate-400">
+                اختر الموديل وقوة التفكير — يُحفظ الاختيار فورًا.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  applySettings(saved);
+                  setEditing(true);
+                }}
+                className={buttonStyles("secondary", "sm")}
+              >
+                تعديل المفتاح
+              </button>
+              <button type="button" onClick={remove} className={buttonStyles("ghost", "sm")}>
+                <Trash2 className="h-3.5 w-3.5" />
+                حذف
+              </button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setEditing(true)} className={buttonStyles("secondary", "sm")}>
-              تعديل المفتاح والإعدادات
-            </button>
-            <button type="button" onClick={remove} className={buttonStyles("ghost", "sm")}>
-              <Trash2 className="h-3.5 w-3.5" />
-              حذف
-            </button>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="experiential-quick-model" className="mb-1.5 block text-[13.5px] font-medium text-slate-300">
+                الموديل
+              </label>
+              <select
+                id="experiential-quick-model"
+                value={saved.model}
+                onChange={(event) => {
+                  const nextModel = event.target.value;
+                  if (nextModel === CUSTOM_MODEL) {
+                    setModelSelect(CUSTOM_MODEL);
+                    setCustomModel("");
+                    setEffort(saved.reasoning);
+                    setEditing(true);
+                    return;
+                  }
+                  saveQuick({ ...saved, model: nextModel });
+                }}
+                className="focus-ring w-full rounded-lg border border-white/20 bg-sheet px-3 py-2.5 text-[14px] text-white"
+              >
+                {quickModelOptions.map((option) => (
+                  <option key={option.id || "auto"} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="experiential-quick-effort" className="mb-1.5 block text-[13.5px] font-medium text-slate-300">
+                قوة التفكير
+              </label>
+              <select
+                id="experiential-quick-effort"
+                value={saved.reasoning}
+                onChange={(event) => {
+                  saveQuick({ ...saved, reasoning: event.target.value as ReasoningEffort });
+                }}
+                className="focus-ring w-full rounded-lg border border-white/20 bg-sheet px-3 py-2.5 text-[14px] text-white"
+              >
+                {EFFORTS.map((option) => (
+                  <option key={option.id || "auto"} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
         {message ? <p role="status" className="mt-2 text-[13.5px] text-slate-400">{message.text}</p> : null}
