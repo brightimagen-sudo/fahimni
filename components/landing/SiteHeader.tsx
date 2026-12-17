@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { GraduationCap, History, LibraryBig, UploadCloud, type LucideIcon } from "lucide-react";
 import { Brand } from "@/components/ui/Brand";
 import { PointsButton } from "@/components/points/PointsButton";
+import { FriendsButton } from "@/components/friends/FriendsButton";
 import { buttonStyles } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
@@ -206,6 +207,7 @@ export function SiteHeader() {
           </div>
 
           <div className="flex items-center gap-2">
+            <FriendsButton />
             <PointsButton />
             <AnimatePresence initial={false}>
               {awayFromUpload ? (

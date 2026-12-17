@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { generateKeyCode, sb } from "@/lib/server/admin";
 import { AiError } from "@/lib/server/ai";
 import { handleRouteError, jsonError } from "@/lib/server/api";
+import { hashDeviceId, requireGoogleSession } from "@/lib/server/googleAuth";
 import { TRIAL_POLICY } from "@/lib/trial";
 
 export const runtime = "nodejs";
@@ -34,6 +35,7 @@ const ALREADY_USED = {
 
 export async function POST(request: Request) {
   try {
+    const googleAccount = await requireGoogleSession(request);
     const deviceId = (request.headers.get("x-device-id") ?? "").trim();
     if (deviceId.length < 8 || deviceId.length > 80) {
       return jsonError(
@@ -46,6 +48,16 @@ export async function POST(request: Request) {
     // نخزّن الهاش فقط، ولا نحفظ معرّف الجهاز الخام في قاعدة البيانات.
     const deviceHash = sha(`fahimni-trial-device:${deviceId}`).slice(0, 40);
 
+    // تجربة واحدة لكل حساب جوجل (أقوى من جهاز واحد فقط)، بالإضافة لقيد الجهاز.
+    const accountExisting = await sb<ClaimRow[]>(
+      `trial_claims?select=id,expires_at&google_account_id=eq.${googleAccount.id}&limit=1`,
+    );
+    if (accountExisting && accountExisting.length > 0) {
+      return NextResponse.json(
+        { ...ALREADY_USED, expiresAt: accountExisting[0].expires_at },
+        { status: 409 },
+      );
+    }
     const existing = await sb<ClaimRow[]>(
       `trial_claims?select=id,expires_at&device_hash=eq.${deviceHash}&limit=1`,
     );
@@ -82,7 +94,7 @@ export async function POST(request: Request) {
       const rows = await sb<Array<{ id: string }>>("trial_claims", {
         method: "POST",
         prefer: "return=representation",
-        body: { device_hash: deviceHash, ip_hash: ipHash, expires_at: expiresAt },
+        body: { device_hash: deviceHash, ip_hash: ipHash, google_account_id: googleAccount.id, expires_at: expiresAt },
       });
       claimId = rows?.[0]?.id ?? "";
       if (!claimId) throw new Error("trial claim was not created");
@@ -125,6 +137,23 @@ export async function POST(request: Request) {
     }
 
     if (created.id) {
+      // نربط مفتاح التجربة بحساب جوجل والجهاز فورًا.
+      try {
+        await sb("key_google_bindings", {
+          method: "POST",
+          prefer: "return=representation",
+          body: {
+            key_id: created.id,
+            google_account_id: googleAccount.id,
+            device_hash: hashDeviceId(deviceId),
+            last_used_at: new Date().toISOString(),
+          },
+        });
+      } catch (error) {
+        await sb(`trial_claims?id=eq.${claimId}`, { method: "DELETE" }).catch(() => {});
+        await sb(`access_keys?id=eq.${created.id}`, { method: "DELETE" }).catch(() => {});
+        throw error;
+      }
       await sb(`trial_claims?id=eq.${claimId}`, {
         method: "PATCH",
         body: { access_key_id: created.id },

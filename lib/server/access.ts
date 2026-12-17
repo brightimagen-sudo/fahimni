@@ -1,5 +1,6 @@
 import { AiError } from "./ai";
 import { sb, sbRpc } from "./admin";
+import { requireBoundKey, requireGoogleSession } from "./googleAuth";
 import { normalizePointServices, POINTS_POLICY, type PointServiceId } from "@/lib/points";
 
 /**
@@ -132,6 +133,10 @@ export async function resolveAccess(request: Request): Promise<AccessInfo> {
   if (!code) {
     throw new AiError("أدخل مفتاح الاشتراك للمتابعة.", { code: "ACCESS_REQUIRED", status: 401 });
   }
+
+  // دخول جوجل إلزامي، والمفتاح لازم يكون مربوطًا بنفس الحساب ونفس الجهاز.
+  const googleAccount = await requireGoogleSession(request);
+  await requireBoundKey(request, googleAccount);
 
   const data = await verifyKeyRpc(code, device, false);
   if (data?.ok) {

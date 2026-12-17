@@ -7,11 +7,20 @@ import { EntitlementProvider, FULL_ENTITLEMENT, type EntitlementState } from "./
 import { ExpiredAccountPage } from "@/components/points/ExpiredAccountPage";
 import { PointsPanel } from "@/components/points/PointsPanel";
 import { PointsProvider } from "@/components/points/PointsProvider";
+import { FriendsPanel } from "@/components/friends/FriendsPanel";
+import { FriendsProvider } from "@/components/friends/FriendsProvider";
 import { normalizePointServices, pointServiceLabel, type PointServiceId } from "@/lib/points";
 import { buttonStyles } from "@/lib/ui";
 import { accessHeaders, clearAccessCode, getDeviceId, loadAccessCode, saveAccessCode } from "@/lib/userKey";
 
 type Phase = "checking" | "locked" | "granted" | "offline" | "expired";
+
+export interface GoogleUser {
+  id: string;
+  email: string;
+  name: string;
+  picture: string | null;
+}
 
 interface VerifyResult {
   ok: boolean;
@@ -63,6 +72,9 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const [trialBusy, setTrialBusy] = useState(false);
   const [trialMessage, setTrialMessage] = useState<string | null>(null);
   const [entitlement, setEntitlement] = useState<EntitlementState>(FULL_ENTITLEMENT);
+  const [googleUser, setGoogleUser] = useState<GoogleUser | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleMessage, setGoogleMessage] = useState<string | null>(null);
 
   const check = useCallback(async (options?: { silent?: boolean }) => {
     const saved = loadAccessCode();
@@ -100,6 +112,20 @@ export function AccessGate({ children }: { children: ReactNode }) {
     void check();
   }, [check]);
 
+  // هل في جلسة جوجل محفوظة على هذا الجهاز؟
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (response) => (response.ok ? await response.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.ok && data.user) setGoogleUser(data.user as GoogleUser);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // بعد استبدال النقاط (شهر مجاني/باقة خدمات) نعيد فحص الصلاحية بهدوء دون شاشة تحميل.
   useEffect(() => {
     const onAccessChanged = () => void check({ silent: true });
@@ -135,38 +161,98 @@ export function AccessGate({ children }: { children: ReactNode }) {
     };
   }, [phase, entitlement.mode]);
 
+  /** يربط المفتاح بحساب جوجل الحالي والجهاز، ثم يحفظه. */
+  const linkKeyAndVerify = async (rawCode: string): Promise<boolean> => {
+    const code = rawCode.replace(/\s+/g, "").toUpperCase();
+    try {
+      const response = await fetch("/api/auth/link-key", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", "x-device-id": getDeviceId() },
+        body: JSON.stringify({ accessKey: code, deviceId: getDeviceId() }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        user?: GoogleUser;
+      };
+      if (!response.ok || !data.ok) {
+        setMessage(data.error ?? "تعذّر ربط المفتاح. أعد المحاولة.");
+        return false;
+      }
+      if (data.user) setGoogleUser(data.user);
+      saveAccessCode(code);
+      setDraft(code);
+      setMessage(null);
+      return true;
+    } catch {
+      setMessage("تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.");
+      return false;
+    }
+  };
+
   const submit = async () => {
     const code = draft.replace(/\s+/g, "").toUpperCase();
     if (code.length < 6) {
       setMessage("اكتب مفتاح الاشتراك كاملًا.");
       return;
     }
+    if (!googleUser) {
+      setMessage("سجّل دخولك بحساب جوجل أولًا من الزر بالأعلى، وبعدها اضغط دخول.");
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
-      const result = await verify(code);
-      if (result.ok) {
-        saveAccessCode(code);
-        setDaysLeft(result.daysLeft ?? null);
-        setEntitlement({ mode: result.mode ?? "full", services: result.services ?? [] });
-        setPhase("granted");
-      } else if (result.code === "ACCESS_EXPIRED") {
-        saveAccessCode(code);
-        setDraft(code);
-        setEntitlement(FULL_ENTITLEMENT);
-        setPhase("expired");
-      } else {
-        setMessage(result.error ?? "المفتاح غير صحيح.");
-      }
-    } catch {
-      setMessage("تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.");
+      const linked = await linkKeyAndVerify(code);
+      if (linked) await check();
     } finally {
       setBusy(false);
     }
   };
 
+  /** بعد اختيار حساب جوجل: ننشئ الجلسة، وإذا عند الطالب مفتاح محفوظ/مكتوب نربطه فورًا. */
+  const handleGoogleCredential = async (credential: string) => {
+    setGoogleBusy(true);
+    setGoogleMessage(null);
+    try {
+      const response = await fetch("/api/auth/google", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        user?: GoogleUser;
+        error?: string;
+      };
+      if (!response.ok || !data.ok || !data.user) {
+        setGoogleMessage(data.error ?? "تعذّر تسجيل الدخول بجوجل. أعد المحاولة.");
+        return;
+      }
+      setGoogleUser(data.user);
+      setMessage(null);
+      const candidate = (draft || loadAccessCode()).trim();
+      if (candidate.replace(/\s+/g, "").length >= 6) {
+        const linked = await linkKeyAndVerify(candidate);
+        if (linked) await check();
+      } else if (loadAccessCode()) {
+        await check();
+      }
+    } catch {
+      setGoogleMessage("تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
   /** يبدأ تجربة مجانية محدودة: الخادم ينشئ مفتاحًا مؤقتًا (24 ساعة + حد طلبات) ونحفظه هنا. */
   const startTrial = async () => {
+    if (!googleUser) {
+      setTrialMessage("سجّل دخولك بحساب جوجل أولًا من الزر بالأعلى، وبعدها ابدأ التجربة المجانية.");
+      return;
+    }
     setTrialBusy(true);
     setTrialMessage(null);
     try {
@@ -183,6 +269,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
         daysLeft?: number;
         error?: string;
       };
+      if (response.status === 401 && data.code === "GOOGLE_REQUIRED") setGoogleUser(null);
       if (response.ok && data.ok && typeof data.code === "string") {
         saveAccessCode(data.code);
         setDraft(data.code);
@@ -206,8 +293,11 @@ export function AccessGate({ children }: { children: ReactNode }) {
     setDraft("");
     setMessage(null);
     setTrialMessage(null);
+    setGoogleMessage(null);
+    setGoogleUser(null);
     setEntitlement(FULL_ENTITLEMENT);
     setPhase("locked");
+    void fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
   };
 
   if (phase === "granted") {
@@ -222,9 +312,11 @@ export function AccessGate({ children }: { children: ReactNode }) {
       usageLimit != null && !unlimited && usageLimit - (usage?.used ?? 0) <= usageLimit * 0.1;
     return (
       <PointsProvider>
+        <FriendsProvider>
         <EntitlementProvider value={entitlement}>
           {children}
           <PointsPanel />
+          <FriendsPanel />
           <div
             className={`no-print fixed bottom-20 left-3 z-50 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-full md:bottom-3 border bg-sheet/95 px-3 py-1.5 text-[13px] shadow-md backdrop-blur ${
               low ? "border-pen text-pen-dark" : "border-white/15 text-slate-400"
@@ -269,6 +361,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
             </button>
           </div>
         </EntitlementProvider>
+        </FriendsProvider>
       </PointsProvider>
     );
   }
@@ -318,6 +411,11 @@ export function AccessGate({ children }: { children: ReactNode }) {
       onStartTrial={() => void startTrial()}
       trialBusy={trialBusy}
       trialMessage={trialMessage}
+      googleUser={googleUser}
+      onGoogleCredential={(credential) => void handleGoogleCredential(credential)}
+      googleBusy={googleBusy}
+      googleMessage={googleMessage}
+      onGoogleLogout={logout}
     />
   );
 }

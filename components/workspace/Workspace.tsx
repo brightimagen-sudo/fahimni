@@ -7,6 +7,7 @@ import { Toast, type ToastTone } from "@/components/ui/Toast";
 import { canUsePointService, useEntitlement } from "@/components/access/EntitlementContext";
 import { PointsButton } from "@/components/points/PointsButton";
 import { PointsTracker } from "@/components/points/PointsTracker";
+import { FriendsButton } from "@/components/friends/FriendsButton";
 import { ExplanationView } from "./ExplanationView";
 import { TranslationView } from "./TranslationView";
 import { ExamView } from "./ExamView";
@@ -123,6 +124,16 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
     const timer = window.setTimeout(() => void saveLecture(session), 1500);
     return () => window.clearTimeout(timer);
   }, [session, pagesState.items, book]);
+
+  // علامة «يدرس الآن» لأصدقائك: Workspace مفتوح = داخل محاضرة أو كتاب.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-fahimni-studying", "1");
+    window.dispatchEvent(new Event("fahimni:study-state"));
+    return () => {
+      document.documentElement.removeAttribute("data-fahimni-studying");
+      window.dispatchEvent(new Event("fahimni:study-state"));
+    };
+  }, []);
 
   const [tab, setTab] = useState<WorkspaceTab>(() => {
     const preferred = book?.initialTab ?? "explanation";
@@ -330,6 +341,7 @@ export function Workspace({ session: initialSession, onReset, book }: WorkspaceP
           </div>
 
           <div className="flex items-center gap-1">
+            <FriendsButton className="me-1" />
             <PointsButton className="me-1" />
             {book ? (
               <>

@@ -23,6 +23,7 @@
     "library:list": "tsx scripts/library/cli.ts list"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "@types/katex": "^0.16.7",
     "clsx": "2.1.1",
     "framer-motion": "12.23.24",

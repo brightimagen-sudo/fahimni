@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { sb } from "./admin";
 import { AiError } from "./ai";
+import { requireBoundKey, requireGoogleSession } from "./googleAuth";
 import {
   normalizePointServices,
   POINTS_POLICY,
@@ -56,6 +57,9 @@ export async function requirePointsAccount(request: Request): Promise<KeyAccount
   if (!account.isActive) {
     throw new AiError("هذا المفتاح موقوف. تواصل مع إدارة الموقع.", { code: "ACCESS_DISABLED", status: 401 });
   }
+  // حتى محفظة النقاط لا تُفتح إلا بحساب جوجل مربوط بنفس المفتاح والجهاز.
+  const googleAccount = await requireGoogleSession(request);
+  await requireBoundKey(request, googleAccount);
   return account;
 }
 

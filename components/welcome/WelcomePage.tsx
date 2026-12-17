@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { Footer } from "@/components/landing/Footer";
 import { Brand } from "@/components/ui/Brand";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import type { GoogleUser } from "@/components/access/AccessGate";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 import { TRIAL_POLICY } from "@/lib/trial";
 import { buttonStyles, inputStyles } from "@/lib/ui";
@@ -33,6 +35,11 @@ interface WelcomePageProps {
   onStartTrial: () => void;
   trialBusy: boolean;
   trialMessage: string | null;
+  googleUser: GoogleUser | null;
+  onGoogleCredential: (credential: string) => void;
+  googleBusy: boolean;
+  googleMessage: string | null;
+  onGoogleLogout: () => void;
 }
 
 interface Feature {
@@ -157,6 +164,11 @@ export function WelcomePage({
   onStartTrial,
   trialBusy,
   trialMessage,
+  googleUser,
+  onGoogleCredential,
+  googleBusy,
+  googleMessage,
+  onGoogleLogout,
 }: WelcomePageProps) {
   const waLink = `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
     "مرحبًا، أريد الاشتراك في موقع فَهِّمني",
@@ -213,23 +225,49 @@ export function WelcomePage({
                 <a href="#login" className="underline underline-offset-4">تسجيل الدخول</a>
               </p>
             ) : null}
+            {googleMessage ? (
+              <p role="alert" className="mt-4 max-w-xl rounded-lg border border-rose-400/30 bg-rose-500/[0.07] px-3 py-2 text-[13.5px] leading-7 text-pen-dark">
+                {googleMessage}
+              </p>
+            ) : null}
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onStartTrial}
-                disabled={trialBusy}
-                className={buttonStyles("primary", "lg")}
-              >
-                {trialBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                ابدأ تجربتك المجانية ليوم
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
+              {googleUser ? (
+                <button
+                  type="button"
+                  onClick={onStartTrial}
+                  disabled={trialBusy}
+                  className={buttonStyles("primary", "lg")}
+                >
+                  {trialBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  ابدأ تجربتك المجانية ليوم
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <GoogleSignInButton onCredential={onGoogleCredential} disabled={googleBusy} />
+              )}
               <a href="#login" className={buttonStyles("secondary", "lg")}>
                 <KeyRound className="h-4 w-4" />
                 عندي مفتاح اشتراك
               </a>
             </div>
+            {googleBusy ? (
+              <p className="mt-2 flex items-center gap-2 text-[13px] text-slate-400">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                جارٍ تسجيل الدخول بجوجل…
+              </p>
+            ) : googleUser ? (
+              <p className="mt-2 text-[13px] text-slate-400">
+                مسجّل بجوجل: <strong className="text-slate-200">{googleUser.name}</strong> ·{" "}
+                <button type="button" onClick={onGoogleLogout} className="text-brand-soft underline underline-offset-4">
+                  تغيير الحساب
+                </button>
+              </p>
+            ) : (
+              <p className="mt-2 text-[13px] leading-7 text-slate-500">
+                سجّل بجوجل أولًا (ثانية واحدة) — بعدها تقدر تبدأ التجربة المجانية أو تربط مفتاح اشتراكك.
+              </p>
+            )}
 
             <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-7 text-slate-500">
               <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> تجربة {TRIAL_POLICY.hours} ساعة</span>
@@ -346,16 +384,23 @@ export function WelcomePage({
                   تلقائيًا بعد {TRIAL_POLICY.hours} ساعة — بدون أي التزام.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={onStartTrial}
-                    disabled={trialBusy}
-                    className={buttonStyles("primary", "lg")}
-                  >
-                    {trialBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                    ابدأ التجربة المجانية الآن
-                  </button>
-                  <span className="text-[13px] text-slate-500">تجربة واحدة لكل جهاز</span>
+                  {googleUser ? (
+                    <button
+                      type="button"
+                      onClick={onStartTrial}
+                      disabled={trialBusy}
+                      className={buttonStyles("primary", "lg")}
+                    >
+                      {trialBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                      ابدأ التجربة المجانية الآن
+                    </button>
+                  ) : (
+                    <a href="#login" className={buttonStyles("primary", "lg")}>
+                      <KeyRound className="h-4 w-4" />
+                      سجّل بجوجل أولًا
+                    </a>
+                  )}
+                  <span className="text-[13px] text-slate-500">تجربة واحدة لكل حساب جوجل</span>
                 </div>
                 {trialMessage ? (
                   <p role="alert" className="mt-3 rounded-lg border border-rose-400/30 bg-rose-500/[0.07] px-3 py-2 text-[13.5px] leading-7 text-pen-dark">
@@ -447,42 +492,73 @@ export function WelcomePage({
               <KeyRound className="h-4 w-4 text-brand" />
               عندك مفتاح اشتراك؟
             </h2>
-            <p className="mt-1 text-[14px] leading-7 text-slate-400">
-              أدخل المفتاح الذي وصلك عبر واتساب، أو مفتاح تجربتك إن كان لديك. المفتاح يبدأ بـ
-              <code dir="ltr" className="mx-1 rounded bg-white/10 px-1.5 py-0.5 text-[12.5px]">FHM-</code>.
-            </p>
-            <label htmlFor="access-code" className="mt-4 block text-[13.5px] font-medium text-slate-300">
-              مفتاح الاشتراك
-            </label>
-            <input
-              id="access-code"
-              dir="ltr"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              value={draft}
-              onChange={(event) => onDraftChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") onLogin();
-              }}
-              placeholder="FHM-XXXX-XXXX-XXXX"
-              className={`${inputStyles} mt-1.5 text-center tracking-wider`}
-            />
-            {loginMessage ? (
-              <p role="alert" className="mt-3 text-[13.5px] leading-6 text-pen-dark">{loginMessage}</p>
-            ) : null}
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={onLogin}
-                disabled={loginBusy}
-                className={buttonStyles("primary", "md")}
-              >
-                {loginBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                دخول
-              </button>
-              <span className="text-[13px] text-slate-500">ما عندك مفتاح؟ ابدأ <a href="#trial" className="text-brand-soft underline underline-offset-4">التجربة المجانية</a>.</span>
-            </div>
+            {!googleUser ? (
+              <div className="mt-4">
+                <p className="text-[14px] leading-8 text-slate-400">
+                  أول خطوة: سجّل دخولك بحساب جوجل. بعدها اربط مفتاح الاشتراك — المفتاح رح ينربط بحسابك وجهازك تلقائيًا.
+                </p>
+                <div className="mt-3">
+                  <GoogleSignInButton onCredential={onGoogleCredential} disabled={googleBusy} />
+                </div>
+                {googleBusy ? (
+                  <p className="mt-2 flex items-center gap-2 text-[13px] text-slate-400">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    جارٍ تسجيل الدخول بجوجل…
+                  </p>
+                ) : null}
+                {googleMessage ? (
+                  <p role="alert" className="mt-3 text-[13.5px] leading-6 text-pen-dark">{googleMessage}</p>
+                ) : null}
+                {loginMessage ? (
+                  <p role="alert" className="mt-3 text-[13.5px] leading-6 text-pen-dark">{loginMessage}</p>
+                ) : null}
+              </div>
+            ) : (
+              <>
+                <p className="mt-2 text-[13px] leading-7 text-slate-400">
+                  مسجّل بجوجل باسم <strong className="text-slate-200">{googleUser.name}</strong> ({googleUser.email}) ·{" "}
+                  <button type="button" onClick={onGoogleLogout} className="text-brand-soft underline underline-offset-4">
+                    تغيير الحساب
+                  </button>
+                </p>
+                <p className="mt-3 text-[14px] leading-7 text-slate-400">
+                  أدخل المفتاح الذي وصلك عبر واتساب، أو مفتاح تجربتك إن كان لديك. المفتاح يبدأ بـ
+                  <code dir="ltr" className="mx-1 rounded bg-white/10 px-1.5 py-0.5 text-[12.5px]">FHM-</code>.
+                </p>
+                <label htmlFor="access-code" className="mt-4 block text-[13.5px] font-medium text-slate-300">
+                  مفتاح الاشتراك
+                </label>
+                <input
+                  id="access-code"
+                  dir="ltr"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  value={draft}
+                  onChange={(event) => onDraftChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") onLogin();
+                  }}
+                  placeholder="FHM-XXXX-XXXX-XXXX"
+                  className={`${inputStyles} mt-1.5 text-center tracking-wider`}
+                />
+                {loginMessage ? (
+                  <p role="alert" className="mt-3 text-[13.5px] leading-6 text-pen-dark">{loginMessage}</p>
+                ) : null}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={onLogin}
+                    disabled={loginBusy || googleBusy}
+                    className={buttonStyles("primary", "md")}
+                  >
+                    {loginBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+                    دخول وربط المفتاح
+                  </button>
+                  <span className="text-[13px] text-slate-500">ما عندك مفتاح؟ ابدأ <a href="#trial" className="text-brand-soft underline underline-offset-4">التجربة المجانية</a>.</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </section>
