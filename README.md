@@ -168,8 +168,8 @@ API_MODEL=deepseek-v4.1-flash-1017   # اختياري
   Workspace يضبط `data-fahimni-studying` أثناء وجود الطالب داخل محاضرة أو كتاب.
 - **الشات المؤقت:** عبر Supabase Realtime Broadcast بقناة سرية لكل صداقة (`friendships.channel_key`)،
   بلا حفظ رسائل في أي جدول أو localStorage/IndexedDB؛ الرسائل في ذاكرة الصفحة فقط، تختفي عند الإغلاق
-  أو بعد 10 دقائق، بحد 50 رسالة و500 حرف وبلا مرفقات. المفتاح العام (publishable) في `lib/socialPublic.ts`
-  ومخصص للمتصفح؛ جداول الأصدقاء كلها RLS مفعّل بلا سياسات عامة (الوصول عبر الخادم فقط).
+  أو بعد 10 دقائق، بحد 50 رسالة و500 حرف وبلا مرفقات. مفتاح publishable يُقرأ على الخادم من متغير
+  `SUPABASE_ANON_KEY` ولا يُوضع في الكود؛ جداول الأصدقاء كلها RLS مفعّل بلا سياسات عامة (الوصول عبر الخادم فقط).
 - **التشغيل:** شغّل `supabase/migrations/20261217_google_friends.sql`. إعداد OAuth في Google Cloud:
   مشروع `fahimni-auth`، OAuth Client (Web) بالنطاق `https://fahimi-new.netlify.app`، تطبيق External
   **In production**، وPrivacy/Terms على `/privacy` و`/terms`. القيم العامة في `lib/socialPublic.ts`.

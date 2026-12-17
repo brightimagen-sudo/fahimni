@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { sb } from "@/lib/server/admin";
 import { handleRouteError, jsonError } from "@/lib/server/api";
 import { requireGoogleSession } from "@/lib/server/googleAuth";
-import { PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL } from "@/lib/socialPublic";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +30,12 @@ export async function GET(request: Request) {
     if (row.status !== "accepted") {
       return jsonError("الشات المؤقت متاح للأصدقاء المقبولين فقط.", 403, "CHAT_NOT_FRIENDS");
     }
+    // إعداد Realtime يُقرأ من بيئة الخادم فقط (لا نضع عنوان/مفتاح Supabase في الكود المصدري).
+    const publicUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const publicKey = process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+    if (!publicUrl || !publicKey) {
+      return jsonError("الشات المؤقت غير مضبوط على الخادم بعد.", 503, "CHAT_NOT_CONFIGURED");
+    }
     const other = row.user_low === me.id ? row.user_high : row.user_low;
     const accounts = await sb<Array<{ id: string; name: string; picture: string | null }>>(
       `google_accounts?id=eq.${other}&select=id,name,picture&limit=1`,
@@ -40,8 +45,8 @@ export async function GET(request: Request) {
       {
         ok: true,
         channel: `friend:${row.channel_key}`,
-        url: PUBLIC_SUPABASE_URL,
-        key: PUBLIC_SUPABASE_KEY,
+        url: publicUrl,
+        key: publicKey,
         friend: { id: other, name: friend?.name?.trim() || "صديقك", picture: friend?.picture ?? null },
         me: { id: me.id, name: me.name, picture: me.picture },
       },
