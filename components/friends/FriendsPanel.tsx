@@ -311,7 +311,7 @@ export function FriendsPanel() {
                   <div className="mt-2">
                     <p className="mb-2 rounded-lg border border-tick/25 bg-tick/[0.05] px-3 py-2 text-[12.5px] leading-6 text-slate-300">
                       {studyingNames.length > 0
-                        ? <>🔥 <strong className="text-tick">{studyingNames.slice(0, 3).join("، ")}{studyingNames.length > 3 ? " وغيرهم" : ""}</strong> يدرس/يدرسون الآن — لحّق فيهم وابدأ محاضرة!</>
+                        ? <>🔥 <strong className="text-tick">{studyingNames.slice(0, 3).join("، ")}{studyingNames.length > 3 ? " وغيرهم" : ""}</strong> {studyingNames.length > 1 ? "يدرسون الآن" : "يدرس الآن"} — لحّق فيهم وابدأ محاضرة!</>
                         : "ما في حدا من أصدقائك يدرس هلق — كن أول واحد يبلّش وخلّيهم يلحقوا فيك 🔥"}
                     </p>
                     <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.02]">
